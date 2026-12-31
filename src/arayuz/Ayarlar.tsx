@@ -49,7 +49,7 @@ export function Ayarlar({ ayar, degistir, kapat }: { ayar: Ayar; degistir: (a: A
             <details>
               <summary>Nasıl kurulur?</summary>
               <ol>
-                <li>Ollama'yı kur, terminalde <code>ollama pull qwen2.5vl:7b</code> yaz.</li>
+                <li>Ollama'yı kur, terminalde <code>ollama pull qwen2.5vl:3b</code> yaz.</li>
                 <li><code>OLLAMA_ORIGINS</code> ortam değişkenine bu adresi yaz ve Ollama'yı yeniden başlat: <code>{location.origin}</code></li>
                 <li>Tarayıcı yerel ağa erişim izni isterse izin ver.</li>
               </ol>

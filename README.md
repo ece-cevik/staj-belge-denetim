@@ -26,6 +26,7 @@ npm run build && npm run test:uctan   # örnek belgelerle tarayıcı testi (play
 
 - El yazısını OCR güvenilir okuyamaz. Bu alanlar "Kontrol et" olur; yerel model açılabilir ya da değer elle yazılabilir.
 - Islak kaşe ve imza kararı görüntüye dayalı bir tahmindir. Testler uydurma örneklerle yapıldı, gerçek belgelerle ölçülmedi.
+- Yerel model `qwen2.5vl:3b` ile bir örnekte denendi: matbu değerleri doğru okudu, ekran kartsız bilgisayarda belge başına yaklaşık 3 dakika sürdü.
 - 2027-28 akademik takvimi yayımlanınca `src/denetim/takvim.ts` güncellenmelidir. Yaz dönemleri ve dinî bayramlar bu dosyadadır.
 - Kurallar dosyası teslim için 20 gün, Staj Yönetim Sistemi 10 gün diyor. Varsayılan 20'dir, ayarlardan değişir.
 
