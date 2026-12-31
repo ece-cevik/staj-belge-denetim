@@ -147,8 +147,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--cam);width:18px;height
 .ozet .dugmeler{margin-top:14px}
 .terimler{color:var(--ikincil)}.model-ozet{white-space:pre-line}
 .alanlar{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;justify-items:start}
-.alanlar>label:not(.secenek):not(.beyan){display:grid;gap:5px;width:100%}
-.alanlar p,.alanlar h3{margin:0}
+.alanlar>label:not(.secenek):not(.beyan){display:grid;grid-template-columns:minmax(0,1fr);gap:5px;width:100%}
+.alanlar p,.alanlar h3{margin:0}.alanlar select{width:100%}
 .alanlar+.alanlar{border-top:1px solid var(--cizgi);margin-top:22px;padding-top:20px}
 section.alanlar>form.alanlar,section.alanlar>details{width:100%}
 input:not([type=checkbox]):not([type=radio]),select,textarea{background:var(--yuzey);border:1px solid color-mix(in srgb,var(--ikincil) 55%,var(--yuzey));border-radius:var(--rk);padding:9px 12px;color:inherit;font:inherit;max-width:100%}
