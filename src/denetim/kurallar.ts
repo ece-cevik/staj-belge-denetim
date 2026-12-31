@@ -17,8 +17,13 @@ export interface Kural {
   tur: Tur;
   /** Kararın dayandığı alanlar; okuma güveni düşükse madde "kontrol et" olarak işaretlenir. */
   alanlar: AlanId[];
+  /** Yalnızca alanın dolu olmasına bakılır; ne yazdığının net okunması gerekmez. */
+  dolulukYeter?: boolean;
   denetle: (b: Belge, a: Ayarlar) => Omit<Sonuc, 'no'>;
 }
+
+/** Bu eşiğin altındaki okumalarda kararı insan doğrulamalı. */
+export const GUVEN_ESIGI = 0.75;
 
 type S = Omit<Sonuc, 'no'>;
 const sonuc = (karar: Karar, gerekce: string, oneri?: string, emin = true): S => ({ karar, emin, gerekce, oneri });
@@ -30,6 +35,8 @@ const tirnak = (s: string) => `"${s.replace(/\s+/g, ' ')}"`;
 
 const doluMu = (id: AlanId, ad: string, oneri: string) => (b: Belge): S => {
   const v = al(b, id);
+  const a = b.alanlar[id];
+  if (a?.dolu && (bos(v) || a.guven < GUVEN_ESIGI)) return dogru(bos(v) ? 'Alan elle ya da kaşeyle doldurulmuş.' : `Alan dolu, okunabilen: ${tirnak(v)}.`);
   return bos(v) ? yanlis(`${ad} yazılmamış.`, oneri) : dogru(`${tirnak(v)} yazılmış.`);
 };
 
@@ -128,11 +135,11 @@ export const KURALLAR: Kural[] = [
     },
   },
   {
-    no: 5, grup: 'Staj yapılan yerin', ad: 'Firma adı', soru: 'Firma adı girilmiş mi?', tur: 'kural', alanlar: ['firmaAd'],
+    no: 5, grup: 'Staj yapılan yerin', ad: 'Firma adı', soru: 'Firma adı girilmiş mi?', tur: 'kural', alanlar: ['firmaAd'], dolulukYeter: true,
     denetle: doluMu('firmaAd', 'Firma adı', 'Firma adını yaz ya da alana firma kaşesi bastır.'),
   },
   {
-    no: 6, grup: 'Staj yapılan yerin', ad: 'Faaliyet alanı', soru: 'Faaliyet alanı girilmiş mi?', tur: 'kural', alanlar: ['faaliyet'],
+    no: 6, grup: 'Staj yapılan yerin', ad: 'Faaliyet alanı', soru: 'Faaliyet alanı girilmiş mi?', tur: 'kural', alanlar: ['faaliyet'], dolulukYeter: true,
     denetle: doluMu('faaliyet', 'Faaliyet alanı', 'Firmanın faaliyet alanını yaz.'),
   },
   {
@@ -224,7 +231,7 @@ export const KURALLAR: Kural[] = [
     },
   },
   {
-    no: 16, grup: 'İşveren veya yetkilinin', ad: 'Görev unvanı', soru: 'Yetkilinin görev unvanı girilmiş mi?', tur: 'kural', alanlar: ['unvan'],
+    no: 16, grup: 'İşveren veya yetkilinin', ad: 'Görev unvanı', soru: 'Yetkilinin görev unvanı girilmiş mi?', tur: 'kural', alanlar: ['unvan'], dolulukYeter: true,
     denetle: doluMu('unvan', 'Görev unvanı', 'Yetkilinin görev unvanını yazdır.'),
   },
   {
@@ -354,15 +361,14 @@ export const KURALLAR: Kural[] = [
   },
 ];
 
-/** Bu eşiğin altındaki okumalarda kararı insan doğrulamalı. */
-export const GUVEN_ESIGI = 0.75;
-
 export function denetle(b: Belge, a: Ayarlar): Sonuc[] {
   const ilk = KURALLAR[0].denetle(b, a);
   if (ilk.karar === 'kapsamdisi') return [{ no: 0, ...ilk }];
   return KURALLAR.map((k) => {
     const s = k.denetle(b, a);
-    const zayif = k.alanlar.some((id) => {
+    const okunmayan = k.alanlar.find((id) => b.alanlar[id]?.dolu && !b.alanlar[id]!.deger);
+    if (okunmayan && !k.dolulukYeter) return { no: k.no, karar: s.karar, emin: false, gerekce: 'Alan dolu ama yazı okunamadı.', oneri: s.oneri };
+    const zayif = !k.dolulukYeter && k.alanlar.some((id) => {
       const x = b.alanlar[id];
       return x !== undefined && x.guven < GUVEN_ESIGI;
     });

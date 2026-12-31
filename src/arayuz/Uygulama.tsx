@@ -10,6 +10,7 @@ const ORNEKLER = [
   { dosya: 'ornek-1-sorunsuz.pdf', ad: 'Sorunsuz form', not: 'Taranmış, ıslak imzalı' },
   { dosya: 'ornek-2-yapistirma-kase.pdf', ad: 'Yapıştırma kaşe', not: 'Kaşe ve imza resim olarak eklenmiş' },
   { dosya: 'ornek-3-tarih-hatali.pdf', ad: 'Hatalı tarihler', not: '25 iş günü, eksik imza' },
+  { dosya: 'ornek-5-el-yazisi.pdf', ad: 'El yazısı form', not: 'Firma kısmı kalemle doldurulmuş' },
   { dosya: 'ornek-4-donem-ici.pdf', ad: 'Yanlış form', not: 'EK-1A dönem içi staj formu' },
 ];
 const EN_BUYUK = 25 * 1024 * 1024;

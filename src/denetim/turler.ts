@@ -14,6 +14,8 @@ export interface Alan {
   /** 0-1 arası okuma güveni. */
   guven: number;
   kaynak: Kaynak;
+  /** Alanda mürekkep var; ne yazdığı okunamasa da boş değildir. */
+  dolu?: boolean;
 }
 
 /** Kaşe ya da imza incelemesinin sonucu. */

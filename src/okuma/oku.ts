@@ -1,8 +1,11 @@
 import type { Alan, AlanId, Belge } from '../denetim/turler';
 import { type Es, type Kutu, type Sozcuk, type Izdusum, saglamIzdusum, tersi, uygula, izdusumBul } from './geometri';
-import { cizgiSatirlari, duzlestir, murekkepBul, type Resim } from './goruntu';
+import { cizgiSatirlari, duzlestir, hucreTemizle, murekkepBul, satirBol, type Resim } from './goruntu';
 import { ayir, izYap, type KutuGirdisi } from './imza';
+import { epostaBul, epostaGecerli, evetHayir, tcGecerli, telefonGecerli, telefonlar } from '../denetim/bicim';
+import { tarihCoz } from '../denetim/tarih';
 import { ocr } from './ocr';
+import { tani } from './tanima';
 import { cizim, type GomuluResim, OLCEK, pdfOku, resimOku, type Sayfa, tuvalYap } from './pdf';
 import { duz, EK_BOLGESI, eslestir, FIRMA_BOLUMU, HUCRELER, KASE_KUTUSU, OGRENCI_IMZASI, ONAY_TARIHI, SAYFA } from './sablon';
 
@@ -123,52 +126,75 @@ function oturt(r: Resim, k: Kutu): Kutu {
 const daralt = (k: Kutu, n: number): Kutu => ({ x0: k.x0 + n, y0: k.y0 + n, x1: k.x1 - n, y1: k.y1 - n });
 
 const HARF_ALANI: AlanId[] = ['yurtdisi', 'cumartesi', 'ucret'];
-const RAKAM_ALANI: AlanId[] = ['ogrenciNo', 'revizyonNo'];
 const TARIH_ALANI: AlanId[] = ['ilkYayin', 'revizyonTarihi', 'dogumTarihi', 'baslama', 'bitis', 'onayTarihi'];
+const EPOSTA_ALANI: AlanId[] = ['firmaEposta', 'yetkiliEposta', 'ogrenciIletisim'];
+/** Türkçe Tesseract verisi "@" işaretini tanımıyor; ASCII içerikli alanlar İngilizce veriyle okunur. */
+const ASCII_ALANI: AlanId[] = [...HARF_ALANI, ...EPOSTA_ALANI, 'tc', 'ogrenciNo', 'revizyonNo', 'dokumanNo', 'sayfaNo', 'ilkYayin', 'revizyonTarihi', 'firmaTel', 'yetkiliTel'];
 
-/** Türkçe veri "@" işaretini tanımıyor; ASCII içerikli alanlar İngilizce veriyle okunur. */
-const ASCII_ALANI: AlanId[] = [...HARF_ALANI, ...RAKAM_ALANI, 'dokumanNo', 'sayfaNo', 'ilkYayin', 'revizyonTarihi', 'ogrenciIletisim', 'firmaTel', 'firmaEposta', 'yetkiliEposta', 'yetkiliTel'];
+/** Alanın kendi biçim kuralı varsa okumanın ona uyup uymadığı; kuralı yoksa null. Farklı okumalar arasında seçim yaparken kullanılır. */
+export function bicimUygun(id: AlanId, s: string): boolean | null {
+  if (id === 'tc') return tcGecerli(/^[\d\s]+/.exec(s)?.[0].replace(/\s/g, '') ?? '');
+  if (id === 'ogrenciNo') return /^20\d{2}13709\d{3}$/.test(s.replace(/\s/g, ''));
+  if (id === 'dokumanNo') return /^KDYS\.FR\.\d{4}$/.test(s);
+  if (id === 'sayfaNo') return /^\d\/\d$/.test(s);
+  if (id === 'revizyonNo') return /^\d\d$/.test(s);
+  if (TARIH_ALANI.includes(id)) return tarihCoz(s) !== null;
+  if (HARF_ALANI.includes(id)) return evetHayir(s) !== null;
+  if (id === 'firmaTel') return telefonlar(s).some(telefonGecerli);
+  if (id === 'yetkiliTel') return telefonlar(s).some(telefonGecerli) || /^\d{3,6}$/.test(s.trim());
+  if (id === 'firmaEposta' || id === 'yetkiliEposta') return epostaGecerli(s);
+  if (id === 'ogrenciIletisim') return epostaBul(s).some(epostaGecerli);
+  return null;
+}
+
+/** Okuyucuların bilinen, anlamı değiştirmeyen hatalarını giderir. */
+export function duzelt(id: AlanId, ham: string): string {
+  let s = ham.replace(/^[|[\]_\s]+|[|[\]_\s]+$/g, '');
+  if (TARIH_ALANI.includes(id)) s = s.replace(/^.*?tar[iı]h\w*\s*[:.;]?\s*/i, '').replace(/\s*[:.;]?\s*[iı]mza.*$/i, '').replace(/,/g, '.').replace(/(\d)\s+(?=[\d./-])|([./-])\s+(?=\d)/g, '$1$2').replace(/^[^\d]+(?=\d)/, '');
+  if (EPOSTA_ALANI.includes(id)) s = s.replace(/[([]+@|@[)\]]+/g, '@').replace(/\s*@\s*/g, '@');
+  if (id === 'sayfaNo') s = s.replace(/^[1Il|]\s*[/|Il]\s*[1Il|]$/, '1/1');
+  return s.trim();
+}
 
 const sadeMetin = (s: string) => s.replace(/\s/g, '').toLocaleLowerCase('tr');
 
+/** İki bağımsız okuma (tanıma modeli ve Tesseract) karşılaştırılır; güven uyuşmaya ve alanın biçim kuralına göre verilir. */
 async function hucreOku(z: Hizali, id: AlanId, k: Kutu): Promise<Alan> {
-  const ic = daralt(k, 1.2 * OLCEK);
-  const m = murekkepBul(z.resim, ic);
-  // Hücre kenarında kalan tablo çizgisi parçaları yazı sanılmasın.
-  const W = m.w, H = m.h, O = OLCEK;
-  const cizgi = m.parcalar.filter((p) => {
-    const w = p.x1 - p.x0, h = p.y1 - p.y0;
-    const yanda = p.x0 < 2 * O || p.x1 > W - 4 * O;
-    const altUst = p.y0 < 2 * O || p.y1 > H - 2 * O;
-    return (altUst && h < 1.6 * O && w > 5 * O) || (yanda && w < 2 * O && (h > H * 0.45 || p.x0 < 2 || p.x1 > W - 2));
-  });
-  const yazi = m.parcalar.filter((p) => !cizgi.includes(p));
-  if (yazi.reduce((t, p) => t + p.n, 0) < 30) return { deger: '', guven: 0.95, kaynak: 'ocr' };
-  const X = Math.floor(ic.x0), Y = Math.floor(ic.y0);
-  const yk = { x0: X + Math.min(...yazi.map((p) => p.x0)), y0: Y + Math.min(...yazi.map((p) => p.y0)), x1: X + Math.max(...yazi.map((p) => p.x1)), y1: Y + Math.max(...yazi.map((p) => p.y1)) };
-  const kh = yk.y1 - yk.y0, kw = yk.x1 - yk.x0;
-  if (kh < 2 * OLCEK) return kw > 2 * OLCEK ? { deger: '-', guven: 0.9, kaynak: 'ocr' } : { deger: '', guven: 0.8, kaynak: 'ocr' };
-  const pay = OLCEK;
-  const kirp = { x0: Math.max(ic.x0, yk.x0 - pay), x1: Math.min(ic.x1, yk.x1 + pay), y0: Math.max(ic.y0, yk.y0 - pay), y1: Math.min(ic.y1, yk.y1 + pay) };
-  const gorsel = kes(z.tuval, kirp, 1.25, 20);
-  const g = cizim(gorsel);
-  const [r0, g0, b0] = g.getImageData(24, 24, 1, 1).data;
-  for (const p of cizgi) {
-    g.fillStyle = r0 + g0 + b0 > 450 ? `rgb(${r0},${g0},${b0})` : '#fff';
-    g.fillRect((X + p.x0 - 2 - kirp.x0) * 1.25 + 20, (Y + p.y0 - 2 - kirp.y0) * 1.25 + 20, (p.x1 - p.x0 + 4) * 1.25, (p.y1 - p.y0 + 4) * 1.25);
+  const bos = (guven: number): Alan => ({ deger: '', guven, kaynak: 'ocr' });
+  // Başlık kutusunun dış çerçevesi çift ve kalındır.
+  const t = hucreTemizle(z.resim, k, OLCEK, id === 'dokumanNo' || id === 'sayfaNo' ? 4 : 2.4);
+  if (!t.kutu || t.parcalar.reduce((n, p) => n + p.n, 0) < 40) return bos(0.95);
+  const kh = t.kutu.y1 - t.kutu.y0, kw = t.kutu.x1 - t.kutu.x0;
+  if (kh < 2 * OLCEK) return kw > 2 * OLCEK ? { deger: '-', guven: 0.9, kaynak: 'ocr' } : bos(0.8);
+
+  const temiz = tuvalYap(t.resim.width, t.resim.height);
+  cizim(temiz).putImageData(new ImageData(t.resim.data as Uint8ClampedArray<ArrayBuffer>, t.resim.width, t.resim.height), 0, 0);
+  const satirlar = satirBol(t.parcalar, 6 * OLCEK);
+  const p = 1.2 * OLCEK;
+  const okunan: { metin: string; guven: number }[] = [];
+  for (const s of satirlar.length ? satirlar : [t.kutu]) {
+    const q = { x0: Math.max(0, s.x0 - 2 * p), x1: Math.min(temiz.width, s.x1 + 2 * p), y0: Math.max(0, s.y0 - p), y1: Math.min(temiz.height, s.y1 + p) };
+    const r = await tani(kes(temiz, q));
+    if (r.metin) okunan.push(r);
   }
-  const cok = kh > 14 * OLCEK;
-  const izinli = RAKAM_ALANI.includes(id) ? '0123456789' : HARF_ALANI.includes(id) && kw < 12 * OLCEK ? 'EHeh-X' : '';
-  const s = await ocr(gorsel, cok ? 'blok' : 'satir', izinli, ASCII_ALANI.includes(id) ? 'eng' : 'tur');
-  if (import.meta.env.DEV) (globalThis as { __kes?: unknown[] }).__kes?.push([id, s.metin, s.guven, gorsel.toDataURL(), kes(z.tuval, k).toDataURL()]);
-  let deger = s.metin.replace(/^[|[\]\s]+|[|[\]\s]+$/g, '');
-  if (TARIH_ALANI.includes(id)) deger = deger.replace(/(\d)\s+(?=[\d./-])|([./-])\s+(?=\d)/g, '$1$2').replace(/,/g, '.');
-  // Sayfa genelindeki okuma aynı sonucu verdiyse güven artar.
-  const ikinci = birlestir(z.sozcukler.filter((x) => icinde(x, k)));
-  const ayni = deger !== '' && sadeMetin(ikinci) === sadeMetin(deger);
-  const guven = ayni ? Math.max(s.guven, 0.9) : Math.min(s.guven, 0.88);
-  if (!deger) return { deger: ikinci.replace(/^[|[\]\s]+$/, ''), guven: 0.3, kaynak: 'ocr' };
-  return { deger, guven, kaynak: 'ocr' };
+  const a = { metin: duzelt(id, okunan.map((r) => r.metin).join('\n')), guven: okunan.length ? Math.min(...okunan.map((r) => r.guven)) : 0 };
+  if (import.meta.env.DEV) (globalThis as { __kes?: unknown[] }).__kes?.push([id, a.metin, a.guven, temiz.toDataURL(), kes(z.tuval, k).toDataURL()]);
+  const au = bicimUygun(id, a.metin);
+  if (a.guven > 0.97 && au !== false) return { deger: a.metin, guven: 0.95, kaynak: 'ocr' };
+
+  const izinli = HARF_ALANI.includes(id) && kw < 12 * OLCEK ? 'EHeh-X' : '';
+  const o = await ocr(kes(temiz, { x0: Math.max(0, t.kutu.x0 - p), x1: Math.min(temiz.width, t.kutu.x1 + p), y0: Math.max(0, t.kutu.y0 - p), y1: Math.min(temiz.height, t.kutu.y1 + p) }, 1.25, 20), satirlar.length > 1 ? 'blok' : 'satir', izinli, ASCII_ALANI.includes(id) ? 'eng' : 'tur');
+  const b = { metin: duzelt(id, o.metin), guven: o.guven };
+  if (!a.metin && !b.metin) return { deger: '', guven: 0.1, kaynak: 'ocr', dolu: true };
+  if (a.metin && sadeMetin(a.metin) === sadeMetin(b.metin)) return { deger: a.metin, guven: Math.max(a.guven, b.guven, 0.85), kaynak: 'ocr', dolu: true };
+  // Yalnızca biri biçim kuralına (kimlik doğrulama hanesi, tarih, e-posta...) uyuyorsa o okuma tercih edilir.
+  const bu = bicimUygun(id, b.metin);
+  if (au === true) return { deger: a.metin, guven: a.guven > 0.9 ? 0.85 : 0.65, kaynak: 'ocr', dolu: true };
+  if (bu === true) return { deger: b.metin, guven: b.guven > 0.9 ? 0.8 : 0.6, kaynak: 'ocr', dolu: true };
+  if (!a.metin) return { deger: b.metin, guven: Math.min(b.guven, 0.4), kaynak: 'ocr', dolu: true };
+  // Biçime uymayan bir değere "yanlış" demek için okumanın çok net olması gerekir.
+  const g = a.guven > 0.95 ? 0.85 : a.guven > 0.9 && au === null ? 0.78 : Math.min(a.guven, 0.6);
+  return { deger: a.metin, guven: g, kaynak: 'ocr', dolu: true };
 }
 
 export async function belgeOku(dosya: File, ilerle: Ilerleme = () => {}): Promise<Okuma> {
@@ -194,7 +220,7 @@ export async function belgeOku(dosya: File, ilerle: Ilerleme = () => {}): Promis
     const cy = (p.y0 + p.y1) / 2;
     const yakin = [...sapma].sort((a, b) => Math.abs(a.y - cy) - Math.abs(b.y - cy)).slice(0, 3).filter((q) => Math.abs(q.y - cy) < 25 * OLCEK);
     // Küçük sapmalar okuma gürültüsüdür, onları tablo çizgilerine oturtma adımı zaten giderir.
-    const esik = (v: number) => (Math.abs(v) > 5 * OLCEK ? v : 0);
+    const esik = (v: number) => (Math.abs(v) > 2.5 * OLCEK ? v : 0);
     const dx = esik(ortanca(yakin.map((q) => q.dx))), dy = esik(ortanca(yakin.map((q) => q.dy)));
     const [x0, y0] = uygula(z.h, p.x0, p.y0);
     const [x1, y1] = uygula(z.h, p.x1, p.y1);
@@ -224,7 +250,9 @@ export async function belgeOku(dosya: File, ilerle: Ilerleme = () => {}): Promis
       alanlar[id] = m && m.sayi > 60 ? await hucreOku(z, id, kutu) : { deger: birlestir(s), guven: 1, kaynak: 'metin' };
     } else if (id === 'baslik') {
       const s = z.sozcukler.filter((x) => icinde(x, { ...kutu, y0: kutu.y0 - 12, y1: kutu.y1 + 12 }));
-      alanlar[id] = { deger: birlestir(s), guven: s.length ? Math.max(0.6, s.reduce((t, x) => t + x.guven, 0) / s.length) : 0.3, kaynak: 'ocr' };
+      let metin = birlestir(s);
+      if (!/(yaz\s*staj|d[öo]nem\s*i[çc]i)/i.test(metin)) metin = (await tani(kes(z.tuval, kutu))).metin || metin;
+      alanlar[id] = { deger: metin, guven: /(yaz\s*staj|d[öo]nem\s*i[çc]i)/i.test(metin) ? 0.95 : 0.4, kaynak: 'ocr' };
     } else alanlar[id] = await hucreOku(z, id, kutu);
   }
 
@@ -232,7 +260,15 @@ export async function belgeOku(dosya: File, ilerle: Ilerleme = () => {}): Promis
   const ekKutu = esle(EK_BOLGESI);
   kutular.ek = ekKutu;
   let ek = birlestir(z.sozcukler.filter((x) => icinde(x, ekKutu)));
-  if (!/ek/i.test(ek) && !dijital) ek = (await ocr(kes(z.tuval, ekKutu, 1, 10), 'satir')).metin;
+  if (!/EK\s*[-–—.]?\s*1/i.test(ek) && !dijital) {
+    const t = hucreTemizle(z.resim, ekKutu, OLCEK);
+    if (t.kutu) {
+      const c = tuvalYap(t.resim.width, t.resim.height);
+      cizim(c).putImageData(new ImageData(t.resim.data as Uint8ClampedArray<ArrayBuffer>, t.resim.width, t.resim.height), 0, 0);
+      const s = satirBol(t.parcalar, 6 * OLCEK).at(-1) ?? t.kutu;
+      ek = (await tani(kes(c, { x0: Math.max(0, s.x0 - 8), x1: Math.min(c.width, s.x1 + 8), y0: Math.max(0, s.y0 - 5), y1: Math.min(c.height, s.y1 + 5) }))).metin;
+    }
+  }
   // OCR "EK-1" yazısındaki rakamı sık sık harfe çevirir.
   ek = ek.replace(/(E[Kk]\s*[-–—.]?\s*)[Iİl|!]/, '$11').replace(/[–—.]/, '-');
   alanlar.ek = { deger: ek, guven: /EK\s*-?\s*1A?\b/i.test(ek) ? 0.95 : 0.4, kaynak: dijital ? 'metin' : 'ocr' };
@@ -246,12 +282,14 @@ export async function belgeOku(dosya: File, ilerle: Ilerleme = () => {}): Promis
   const tEt = etiket(/^tarih/, { x0: 34, y0: 610, x1: 80, y1: 650 });
   const iEt = etiket(/^[iı]mza/, { x0: 130, y0: 610, x1: 180, y1: 650 });
   const tarihK = esle(ONAY_TARIHI);
-  if (tEt) { tarihK.x0 = tEt.x1 + 2; tarihK.y0 = tEt.y0 - 4 * OLCEK; tarihK.y1 = tEt.y1 + 2 * OLCEK; }
+  // Tarih etikete bitişik yazılınca OCR ikisini tek sözcük sayar; bölge etiketin matbu genişliğinden başlatılır.
+  const ETIKET_EN = 26 * OLCEK;
+  if (tEt) { tarihK.x0 = Math.min(tEt.x1, tEt.x0 + ETIKET_EN) + 2; tarihK.y0 = tEt.y0 - 4 * OLCEK; tarihK.y1 = tEt.y1 + 2 * OLCEK; }
   if (iEt) tarihK.x1 = iEt.x0 - 2;
   kutular.onayTarihi = tarihK;
   const tarihMetni = birlestir(z.sozcukler.filter((x) => icinde(x, tarihK)));
   if (dijital && (tarihMetni || murekkepBul(z.resim, tarihK).sayi < 60)) alanlar.onayTarihi = { deger: tarihMetni, guven: 1, kaynak: 'metin' };
-  else alanlar.onayTarihi = await hucreOku({ ...z }, 'onayTarihi', { x0: tarihK.x0 - OLCEK, x1: tarihK.x1 + OLCEK, y0: tarihK.y0 - OLCEK, y1: tarihK.y1 + OLCEK });
+  else alanlar.onayTarihi = await hucreOku(z, 'onayTarihi', { x0: tEt ? tEt.x0 - OLCEK : tarihK.x0, x1: tarihK.x1, y0: tarihK.y0, y1: tarihK.y1 });
 
   const sayfaAlani = z.tuval.width * z.tuval.height;
   const yapisik = (k: Kutu): GomuluResim[] =>
@@ -280,7 +318,7 @@ export async function belgeOku(dosya: File, ilerle: Ilerleme = () => {}): Promis
   const yetkiliImza = izYap(kg, ki, 'İmza', ki.imza, ki.imzaEmin);
 
   const ik = esle(OGRENCI_IMZASI);
-  if (iEt) { ik.x0 = iEt.x1 + 3; ik.y0 = iEt.y0 - 21 * OLCEK; ik.y1 = iEt.y1 - 1.5 * OLCEK; }
+  if (iEt) { ik.x0 = Math.min(iEt.x1, iEt.x0 + 24 * OLCEK) + 3; ik.y0 = iEt.y0 - 21 * OLCEK; ik.y1 = iEt.y1 - 1.5 * OLCEK; }
   kutular.ogrenciImza = ik;
   const og = girdi(ik, dijital ? z.sozcukler.filter((x) => icinde(x, ik)) : []);
   const oi = ayir(og);

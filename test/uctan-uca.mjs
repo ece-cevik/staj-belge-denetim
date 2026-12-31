@@ -8,6 +8,7 @@ const BEKLENEN = {
   'public/ornekler/ornek-2-yapistirma-kase.pdf': [4, 7, 10, 11, 19, 20, 22],
   'public/ornekler/ornek-3-tarih-hatali.pdf': [1, 3, 8, 20, 21, 22, 25, 26],
   'public/ornekler/ornek-4-donem-ici.pdf': 'kapsam dışı',
+  'public/ornekler/ornek-5-el-yazisi.pdf': [],
   'test/belgeler/telefon-foto.jpg': [],
   'test/belgeler/buyumus-satir.pdf': [],
   'test/belgeler/duzlesmis-yapistirma.pdf': [19, 20, 22],
@@ -30,7 +31,7 @@ try {
     await p.setInputFiles('input[type=file]', yol);
     await p.waitForSelector('.hukum, .bos p:text("okunamadı")', { timeout: 180000 });
     await p.fill('input[type=date]', '2026-07-10');
-    const r = await p.$$eval('.madde', (l) => l.map((m) => ({ no: +m.querySelector('.no').textContent, k: m.querySelector('.karar').textContent, e: !m.querySelector('.k-kontrol'), g: m.querySelector('.gerekce').textContent })));
+    const r = await p.$$eval('.madde', (l) => l.map((m) => ({ no: +m.querySelector('.no').textContent, k: { dogru: 'Doğru', yanlis: 'Yanlış', kapsamdisi: 'Kapsam dışı' }[m.dataset.karar], e: m.dataset.emin === 'true', g: m.querySelector('.gerekce').textContent })));
     const y = r.filter((x) => x.k === 'Yanlış').map((x) => x.no);
     const ok = bek === 'kapsam dışı' ? r.length === 1 && r[0].k === 'Kapsam dışı' : r.length === 25 && JSON.stringify(y) === JSON.stringify(bek);
     if (!ok || dis.length) hata++;

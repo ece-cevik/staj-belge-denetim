@@ -49,8 +49,8 @@ export function sonuclar(b: BelgeKaydi, hepsi: BelgeKaydi[], teslimGunu: number)
 
 export interface Ozet { dogru: number; yanlis: number; kontrol: number; disi: boolean }
 export const ozetle = (s: Sonuc[]): Ozet => ({
-  dogru: s.filter((x) => x.karar === 'dogru').length,
-  yanlis: s.filter((x) => x.karar === 'yanlis').length,
+  dogru: s.filter((x) => x.emin && x.karar === 'dogru').length,
+  yanlis: s.filter((x) => x.emin && x.karar === 'yanlis').length,
   kontrol: s.filter((x) => !x.emin).length,
   disi: s.some((x) => x.karar === 'kapsamdisi'),
 });

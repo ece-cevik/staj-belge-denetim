@@ -10,15 +10,16 @@ const k = (x0: number, y0: number, x1: number, y1: number): Kutu => ({ x0, y0, x
 /** Alanın değer hücresi ve hücreyi bulmaya yarayan etiketin satır ortası. */
 export const HUCRELER: Partial<Record<AlanId, Kutu>> = {
   baslik: k(109, 73, 396, 88),
-  dokumanNo: k(468, 18, 560, 36), ilkYayin: k(468, 36, 560, 51), revizyonTarihi: k(468, 51, 560, 66),
-  revizyonNo: k(468, 66, 560, 81), sayfaNo: k(468, 81, 560, 99),
+  dokumanNo: k(468, 18, 554, 36), ilkYayin: k(468, 36, 554, 51), revizyonTarihi: k(468, 51, 554, 66),
+  revizyonNo: k(468, 66, 554, 81), sayfaNo: k(468, 81, 554, 99),
   tc: k(158, 219, 278, 233), ogrenciAd: k(158, 233, 278, 249), dogumTarihi: k(158, 249, 278, 272), ogrenciNo: k(158, 272, 278, 286),
   oncekiStaj: k(397, 219, 560, 272), ogrenciIletisim: k(397, 272, 560, 286),
   firmaAd: k(142, 299, 261, 318), faaliyet: k(142, 318, 261, 332), firmaTel: k(142, 332, 261, 347), faks: k(142, 347, 261, 362),
   firmaEposta: k(142, 362, 261, 377), calisan: k(142, 377, 261, 391), muhendis: k(142, 391, 261, 415),
   yurtdisi: k(432, 299, 560, 318), baslama: k(432, 318, 560, 332), bitis: k(432, 332, 560, 347), stajTuru: k(432, 347, 560, 377),
   cumartesi: k(432, 377, 560, 391), ucret: k(432, 391, 560, 415),
-  yetkiliAd: k(120, 427, 560, 442), unvan: k(120, 442, 383, 456), yetkiliEposta: k(120, 456, 383, 471), yetkiliTel: k(120, 471, 383, 485),
+  // Hücre 560'a kadar uzanır, ama sağ ucuna çoğu zaman alttaki kutunun kaşesi taşar.
+  yetkiliAd: k(120, 427, 383, 442), unvan: k(120, 442, 383, 456), yetkiliEposta: k(120, 456, 383, 471), yetkiliTel: k(120, 471, 383, 485),
 };
 
 export const KASE_KUTUSU = k(383, 442, 560, 485);

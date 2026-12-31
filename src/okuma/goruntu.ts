@@ -190,3 +190,88 @@ export function zeminIzi(r: Resim, k: Kutu): number {
   const alan = (x1 - x0 + 1) * (y1 - y0 + 1);
   return alan < W * H * 0.08 ? 0 : n / alan;
 }
+
+export interface Temiz { resim: Resim; parcalar: Parca[]; kutu: Kutu | null }
+
+/**
+ * Hücreyi tablo çizgilerinden arındırır. Yazı çizgiye değse bile korunur: çizgi üzerindeki yalnızca ince (yazıyla kesişmeyen) pikseller silinir.
+ * Taşan yazıyı kesmemek için hücrenin biraz üstü ve altı da alınır, komşu satırın yazısı atılır.
+ */
+export function hucreTemizle(r: Resim, k: Kutu, olcek: number, cizgiKalinligi = 2.4): Temiz {
+  const tasma = 4 * olcek;
+  const q = kisit({ x0: k.x0 - olcek, x1: k.x1 + olcek, y0: k.y0 - tasma, y1: k.y1 + tasma }, r.width, r.height);
+  const w = q.x1 - q.x0, h = q.y1 - q.y0;
+  const d = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) d.set(r.data.subarray(((y + q.y0) * r.width + q.x0) * 4, ((y + q.y0) * r.width + q.x1) * 4), y * w * 4);
+  const resim: Resim = { data: d, width: w, height: h };
+  const kg = kagit(r, k);
+  // Boyama rengi: kâğıt tonundaki ilk pikselin rengi.
+  let renk = [kg, kg, kg];
+  for (let i = 0; i < d.length; i += 4) if (Math.abs(parlaklik(d, i) - kg) < 2) { renk = [d[i], d[i + 1], d[i + 2]]; break; }
+  const boya = (x: number, y: number) => { const i = (y * w + x) * 4; d[i] = renk[0]; d[i + 1] = renk[1]; d[i + 2] = renk[2]; };
+  const koyu = new Uint8Array(w * h);
+  for (let i = 0; i < koyu.length; i++) koyu[i] = parlaklik(d, i * 4) < kg - 25 ? 1 : 0;
+
+  const kenarlar = { yatay: [k.y0 - q.y0, k.y1 - q.y0], dusey: [k.x0 - q.x0, k.x1 - q.x0] };
+  const kalin = Math.round(cizgiKalinligi * olcek);
+  const sil = (yon: 'yatay' | 'dusey') => {
+    const [A, B] = yon === 'yatay' ? [h, w] : [w, h];
+    const at = (a: number, b: number) => (yon === 'yatay' ? a * w + b : b * w + a);
+    const cizgi: number[] = [];
+    for (let a = 0; a < A; a++) {
+      // Yalnızca beklenen hücre kenarına yakın ve kesintisiz uzanan koyuluk çizgidir; sık yazının taban hizası da koyu görünür ama aralıklıdır.
+      const uzak = Math.min(...kenarlar[yon].map((e) => Math.abs(a - e)));
+      if (uzak > 3.5 * olcek) continue;
+      let kosu = 0, enUzun = 0, ara = 0;
+      for (let b = 0; b < B; b++) {
+        if (koyu[at(a, b)] || (a > 0 && koyu[at(a - 1, b)]) || (a < A - 1 && koyu[at(a + 1, b)])) { kosu += ara + 1; ara = 0; if (kosu > enUzun) enUzun = kosu; }
+        else if (++ara > 2) { kosu = 0; ara = 0; }
+      }
+      if (enUzun > B * (yon === 'yatay' ? 0.35 : 0.6)) cizgi.push(a);
+    }
+    if (!cizgi.length) return;
+    const isaret = new Uint8Array(A);
+    for (const a of cizgi) for (let i = -2; i <= 2; i++) if (a + i >= 0 && a + i < A) isaret[a + i] = 1;
+    for (let b = 0; b < B; b++)
+      for (let a = 0; a < A; a++) {
+        if (!isaret[a] || !koyu[at(a, b)]) continue;
+        let u = a, v = a;
+        while (u > 0 && koyu[at(u - 1, b)]) u--;
+        while (v < A - 1 && koyu[at(v + 1, b)]) v++;
+        if (v - u + 1 <= kalin || u === 0 || v === A - 1) for (let c = u; c <= v; c++) if (isaret[c]) { if (yon === 'yatay') boya(b, c); else boya(c, b); }
+        a = v;
+      }
+  };
+  sil('yatay');
+  sil('dusey');
+
+  const m = murekkepBul({ data: d, width: w, height: h }, { x0: 0, y0: 0, x1: w, y1: h });
+  const ust = k.y0 - q.y0, alt = k.y1 - q.y0;
+  const kalan: Parca[] = [];
+  for (const p of m.parcalar) {
+    const cy = (p.y0 + p.y1) / 2, pw = p.x1 - p.x0, ph = p.y1 - p.y0;
+    const kalinti = (p.x0 < 2 * olcek || p.x1 > w - 2 * olcek) && ((pw < 1.8 * olcek && ph > 5 * olcek) || (pw < 4 * olcek && ph > h * 0.5));
+    const kirinti = p.n < olcek * olcek * 0.6 && (p.y0 < ust + olcek || p.y1 > alt - olcek);
+    const serit = ph < 1.2 * olcek && pw > 4 * olcek && (Math.abs(cy - ust) < 2.5 * olcek || Math.abs(cy - alt) < 2.5 * olcek);
+    if (cy > ust - 0.3 * olcek && cy < alt + 0.3 * olcek && !kalinti && !kirinti && !serit) { kalan.push(p); continue; }
+    for (let y = Math.max(0, p.y0 - 1); y < Math.min(h, p.y1 + 1); y++) for (let x = Math.max(0, p.x0 - 1); x < Math.min(w, p.x1 + 1); x++) boya(x, y);
+  }
+  const kutu = kalan.length ? { x0: Math.min(...kalan.map((p) => p.x0)), y0: Math.min(...kalan.map((p) => p.y0)), x1: Math.max(...kalan.map((p) => p.x1)), y1: Math.max(...kalan.map((p) => p.y1)) } : null;
+  return { resim, parcalar: kalan, kutu };
+}
+
+/** Yazıyı satırlara böler: mürekkepsiz ya da çok seyrek yatay aralıklardan keser. */
+export function satirBol(parcalar: Parca[], enAz: number): Kutu[] {
+  const l = parcalar.filter((p) => p.y1 - p.y0 > enAz * 0.35).sort((a, b) => a.y0 + a.y1 - b.y0 - b.y1);
+  const s: (Kutu & { m: number; n: number; e: number })[] = [];
+  for (const p of l) {
+    const c = (p.y0 + p.y1) / 2;
+    const e = s.at(-1);
+    if (e && (c - e.m < enAz * 0.75 || c < e.y1 - (e.y1 - e.y0) * 0.3)) {
+      e.m = (e.m * e.n + c) / (e.n + 1); e.n++; e.e += p.n;
+      e.x0 = Math.min(e.x0, p.x0); e.x1 = Math.max(e.x1, p.x1); e.y0 = Math.min(e.y0, p.y0); e.y1 = Math.max(e.y1, p.y1);
+    } else s.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, m: c, n: 1, e: p.n });
+  }
+  const enCok = Math.max(...s.map((x) => x.e));
+  return s.filter((x) => x.y1 - x.y0 > enAz * 0.6 && x.e > enCok * 0.12);
+}

@@ -41,7 +41,7 @@ export function BelgeGorunumu({ b, sonuc, degistir }: { b: BelgeKaydi; sonuc: Go
       </section>
     );
 
-  const goster = sonuc.filter((s) => (suzgec === 'hepsi' ? true : suzgec === 'yanlis' ? s.karar !== 'dogru' : !s.emin));
+  const goster = sonuc.filter((s) => (suzgec === 'hepsi' ? true : suzgec === 'yanlis' ? s.emin && s.karar !== 'dogru' : !s.emin));
   const gruplar = [...new Set(KURALLAR.map((k) => k.grup))];
   const hukum = o.disi ? 'KAPSAM DIŞI' : o.yanlis ? 'DÜZELTİLMELİ' : o.kontrol ? 'KONTROL ET' : 'UYGUN';
 
@@ -113,7 +113,7 @@ function Madde({ s, k, b, acik, ac, degistir }: { s: GorunenSonuc; k: Kural; b: 
     degistir({ duzeltmeler: y });
   };
   return (
-    <article id={`madde-${s.no}`} className={`madde ${acik ? 'acik' : ''}`}>
+    <article data-karar={s.karar} data-emin={s.emin} id={`madde-${s.no}`} className={`madde ${acik ? 'acik' : ''}`}>
       <button className="madde-ust" onClick={ac} aria-expanded={acik}>
         <span className="no">{s.no}</span>
         <span className="metin">
@@ -121,8 +121,7 @@ function Madde({ s, k, b, acik, ac, degistir }: { s: GorunenSonuc; k: Kural; b: 
           <span className="gerekce">{s.gerekce}</span>
         </span>
         <span className="isaretler">
-          <span className={`karar k-${s.karar}`}>{KARAR_ADI[s.karar]}</span>
-          {!s.emin && <span className="karar k-kontrol">Kontrol et</span>}
+          {s.emin ? <span className={`karar k-${s.karar}`}>{KARAR_ADI[s.karar]}</span> : <span className="karar k-kontrol">Kontrol et</span>}
           {s.elle && <span className="elle">Senin kararın</span>}
         </span>
       </button>
@@ -130,7 +129,7 @@ function Madde({ s, k, b, acik, ac, degistir }: { s: GorunenSonuc; k: Kural; b: 
         <div className="madde-ic">
           <p className="soru">{k.soru} <span>{TUR_ADI[k.tur]}</span></p>
           {s.oneri && s.karar !== 'dogru' && <p className="oneri">{s.oneri}</p>}
-          {!s.emin && <p className="dikkat">{k.alanlar.some((id) => (alanlar[id]?.guven ?? 1) < GUVEN_ESIGI && !(id in b.duzeltmeler)) ? 'Yazı net okunamadı. Belgeyle karşılaştır, yanlışsa aşağıda düzelt.' : 'Bu karar kesin değil. Belgeye bakıp doğrula.'}</p>}
+          {!s.emin && <p className="dikkat">{k.alanlar.some((id) => (alanlar[id]?.guven ?? 1) < GUVEN_ESIGI && !(id in b.duzeltmeler)) ? 'Yazı net okunamadı. Belgeyle karşılaştır, yanlışsa aşağıda düzelt.' : 'Bu karar kesin değil. Belgeye bakıp doğrula.'} Tahminim: {KARAR_ADI[s.karar].toLocaleLowerCase('tr')}.</p>}
           {k.alanlar.map((id) => (
             <label key={id} className="okunan">
               <span>{ALAN_ADI[id]}</span>

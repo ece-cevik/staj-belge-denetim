@@ -130,6 +130,25 @@ def islak(sayfa, t=1):
     bas(sayfa, imza(int(75 * o), int(26 * o), t + 9), 180, 607, 3)
 
 
+def el_yazisi(sayfa, degerler, tohum, renk=(45, 45, 60)):
+    """Değerleri el yazısı yazı tipiyle, hafif eğik ve düzensiz basar."""
+    from fontTools.ttLib import TTFont as F
+    f = F(KOK / 'node_modules/@fontsource/caveat/files/caveat-latin-700-normal.woff2')
+    f.flavor = None
+    b = io.BytesIO()
+    f.save(b)
+    o = sayfa.width / 595.32
+    r = random.Random(tohum)
+    for ad, v in degerler.items():
+        x, y, *_ = YER[ad]
+        for i, satir in enumerate(v.split('\n')):
+            boy = 13.5 if '\n' not in v else 11
+            yazi = ImageFont.truetype(io.BytesIO(b.getvalue()), int(boy * o))
+            w, h = int(yazi.getlength(satir)) + 20, int(boy * 1.5 * o)
+            k = murekkep((w, h), lambda d: d.text((8, 0), satir, fill=255, font=yazi), renk, tohum + i)
+            bas(sayfa, k, x + r.uniform(0, 3), y - boy * 1.02 + i * 10.5 - (6 if '\n' in v else 0), r.uniform(-0.8, 0.8))
+
+
 def main():
     CIKTI.mkdir(parents=True, exist_ok=True)
     TEST.mkdir(parents=True, exist_ok=True)
@@ -153,6 +172,22 @@ def main():
     bas(s, kase(int(98 * o), int(38 * o), KASE, 4), 440, 444, -2)
     kaydet(tara(s, -0.9, 2), CIKTI / 'ornek-3-tarih-hatali.pdf')
     (CIKTI / 'ornek-4-donem-ici.pdf').write_bytes((FORM / 'EK-1A.pdf').read_bytes())
+
+    # Öğrenci kısmı bilgisayarda (yazı hücre çizgisine değiyor), firma kısmı el yazısıyla doldurulmuş
+    EL = ['firmaAd', 'faaliyet', 'firmaTel', 'firmaEposta', 'calisan', 'muhendis', 'yetkiliAd', 'unvan', 'yetkiliEposta', 'yetkiliTel']
+    eski = {k: YER[k] for k in ('tc', 'ogrenciAd', 'ogrenciNo', 'iletisim', 'baslama', 'bitis', 'onay')}
+    for k in eski:
+        YER[k] = (YER[k][0] - 2, YER[k][1] - 4.2, *YER[k][2:])
+    YER['onay'] = (64, 632)
+    s = kagida(doldur('EK-1.pdf', {k: v for k, v in TEMEL.items() if k not in EL}))
+    YER.update(eski)
+    el_yazisi(s, dict(firmaAd='DENEME OYUN LTD', faaliyet='Oyun, Mobil', firmaTel='0266 000 00 00', firmaEposta='info@example.com', calisan='5',
+                      muhendis='2 Makine\n3 Bilgisayar', yetkiliAd='Dr. Ali Deneme', unvan='CTO', yetkiliEposta='ali@example.com', yetkiliTel='532 000 00 01'), 40)
+    o = s.width / 595.32
+    bas(s, kase(int(118 * o), int(38 * o), KASE, 41, (110, 110, 115)), 432, 440, 1)
+    bas(s, imza(int(80 * o), int(36 * o), 46, (40, 40, 45)), 470, 446, 4)
+    bas(s, imza(int(75 * o), int(26 * o), 50, (40, 40, 45)), 180, 607, 3)
+    kaydet(tara(s, 0.3, 9), CIKTI / 'ornek-5-el-yazisi.pdf')
 
     # Yalnızca testlerde kullanılan zor koşullar
     s = kagida(doldur('EK-1.pdf', TEMEL), 220)
