@@ -1,0 +1,39 @@
+{
+  "name": "staj-belge-denetim",
+  "version": "1.0.0",
+  "description": "EK-1 zorunlu staj kabul formu denetimi",
+  "scripts": {
+    "predev": "node scripts/hazirla.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/hazirla.mjs",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:uctan": "node test/uctan-uca.mjs"
+  },
+  "dependencies": {
+    "@fontsource/bitter": "^6.0.2",
+    "@fontsource/source-sans-3": "^6.0.2",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/tur": "^1.0.0",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "pdf-lib": "^1.17.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  }
+}

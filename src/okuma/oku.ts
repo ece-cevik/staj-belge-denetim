@@ -1,0 +1,314 @@
+import type { Alan, AlanId, Belge } from '../denetim/turler';
+import { type Es, type Kutu, type Sozcuk, type Izdusum, saglamIzdusum, tersi, uygula, izdusumBul } from './geometri';
+import { cizgiSatirlari, duzlestir, murekkepBul, type Resim } from './goruntu';
+import { ayir, izYap, type KutuGirdisi } from './imza';
+import { ocr } from './ocr';
+import { cizim, type GomuluResim, OLCEK, pdfOku, resimOku, type Sayfa, tuvalYap } from './pdf';
+import { duz, EK_BOLGESI, eslestir, FIRMA_BOLUMU, HUCRELER, KASE_KUTUSU, OGRENCI_IMZASI, ONAY_TARIHI, SAYFA } from './sablon';
+
+export interface Okuma {
+  belge: Belge;
+  /** Düzleştirilmiş sayfa; arayüzde ve yerel modelde kullanılır. */
+  tuval: HTMLCanvasElement;
+  kutular: Partial<Record<AlanId | 'kase' | 'ogrenciImza', Kutu>>;
+  tarama: boolean;
+  uyarilar: string[];
+  /** Kaşe/imza kutularına yapıştırılmış görsellerin parmak izleri. */
+  ozetler: { kase: string[]; ogrenciImza: string[] };
+}
+
+export type Ilerleme = (oran: number, adim: string) => void;
+
+const K = (k: Kutu, s = OLCEK): Kutu => ({ x0: k.x0 * s, y0: k.y0 * s, x1: k.x1 * s, y1: k.y1 * s });
+const orta = (s: Kutu) => [(s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2] as const;
+const icinde = (s: Kutu, k: Kutu) => {
+  const [x, y] = orta(s);
+  return x >= k.x0 && x <= k.x1 && y >= k.y0 && y <= k.y1;
+};
+const kesisim = (a: Kutu, b: Kutu) =>
+  Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+const alani = (k: Kutu) => (k.x1 - k.x0) * (k.y1 - k.y0);
+
+function kes(t: HTMLCanvasElement, k: Kutu, buyut = 1, pay = 0): HTMLCanvasElement {
+  const w = k.x1 - k.x0, h = k.y1 - k.y0;
+  const c = tuvalYap(w * buyut + pay * 2, h * buyut + pay * 2);
+  const g = cizim(c);
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(t, k.x0, k.y0, w, h, pay, pay, w * buyut, h * buyut);
+  return c;
+}
+
+/** Sözcükleri satırlara dizip okuma sırasında birleştirir. */
+export function birlestir(s: Sozcuk[]): string {
+  const satirlar: Sozcuk[][] = [];
+  for (const x of [...s].sort((a, b) => orta(a)[1] - orta(b)[1])) {
+    const son = satirlar.at(-1);
+    if (son && Math.abs(orta(son[0])[1] - orta(x)[1]) < (x.y1 - x.y0) * 0.6) son.push(x);
+    else satirlar.push([x]);
+  }
+  return satirlar
+    .map((l) => {
+      l.sort((a, b) => a.x0 - b.x0);
+      return l.reduce((t, x, i) => t + (i && x.x0 - l[i - 1].x1 > (x.y1 - x.y0) * 0.12 ? ' ' : '') + x.metin, '');
+    })
+    .join('\n');
+}
+
+function dondur(t: HTMLCanvasElement, ceyrek: number): HTMLCanvasElement {
+  const yan = ceyrek % 2 === 1;
+  const c = tuvalYap(yan ? t.height : t.width, yan ? t.width : t.height);
+  const g = cizim(c);
+  g.translate(c.width / 2, c.height / 2);
+  g.rotate((ceyrek * Math.PI) / 2);
+  g.drawImage(t, -t.width / 2, -t.height / 2);
+  return c;
+}
+
+const pikselEs = (es: Es[]): Es[] => es.map(([x, y, u, v]) => [x * OLCEK, y * OLCEK, u, v]);
+
+interface Hizali { tuval: HTMLCanvasElement; resim: Resim; sozcukler: Sozcuk[]; h: Izdusum; bulundu: boolean }
+
+async function hizala(s: Sayfa, ilerle: Ilerleme): Promise<Hizali> {
+  const resimAl = (t: HTMLCanvasElement) => cizim(t).getImageData(0, 0, t.width, t.height);
+  if (!s.tarama && s.sozcukler.length > 40) {
+    const r = saglamIzdusum(pikselEs(eslestir(s.sozcukler)), 10 * OLCEK);
+    return { tuval: s.tuval, resim: resimAl(s.tuval), sozcukler: s.sozcukler, h: r?.h ?? izdusumBul([[0, 0, 0, 0], [1, 0, 1, 0], [0, 1, 0, 1], [1, 1, 1, 1]])!, bulundu: !!r };
+  }
+  let en: { t: HTMLCanvasElement; soz: Sozcuk[]; es: Es[]; r: ReturnType<typeof saglamIzdusum> } | null = null;
+  for (const c of [0, 1, 3, 2]) {
+    ilerle(0.15 + (c ? 0.1 : 0), c ? 'Sayfa yönü düzeltiliyor' : 'Yazılar okunuyor');
+    const t = c ? dondur(s.tuval, c) : s.tuval;
+    const soz = (await ocr(t, 'sayfa')).sozcukler;
+    const es = pikselEs(eslestir(soz));
+    const r = saglamIzdusum(es, 5 * OLCEK);
+    if (!en || (r?.iyi ?? 0) > (en.r?.iyi ?? 0)) en = { t, soz, es, r };
+    if ((r?.iyi ?? 0) >= 25) break;
+  }
+  const { t, soz, r } = en!;
+  const W = Math.round(SAYFA.w * OLCEK), H = Math.round(SAYFA.h * OLCEK);
+  const birim: Izdusum = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  if (!r || r.iyi < 10) return { tuval: t, resim: resimAl(t), sozcukler: soz, h: birim, bulundu: false };
+  ilerle(0.35, 'Sayfa düzleştiriliyor');
+  const d = duzlestir(resimAl(t), r.h, W, H);
+  const tuval = tuvalYap(W, H);
+  cizim(tuval).putImageData(new ImageData(d.data as Uint8ClampedArray<ArrayBuffer>, W, H), 0, 0);
+  const ters = tersi(r.h);
+  const sozcukler = soz.map((x) => {
+    const [cx, cy] = uygula(ters, ...orta(x));
+    const [ax] = uygula(ters, x.x0, (x.y0 + x.y1) / 2);
+    const [, ay] = uygula(ters, (x.x0 + x.x1) / 2, x.y0);
+    return { ...x, x0: ax, x1: 2 * cx - ax, y0: ay, y1: 2 * cy - ay };
+  });
+  return { tuval, resim: d, sozcukler, h: birim, bulundu: true };
+}
+
+/** Beklenen hücreyi belgedeki gerçek tablo çizgilerine oturtur; büyümüş satırlar da böylece bulunur. */
+function oturt(r: Resim, k: Kutu): Kutu {
+  const w = k.x1 - k.x0, h = k.y1 - k.y0;
+  const pay = Math.max(6 * OLCEK, h * 0.45);
+  const cx: Kutu = { x0: k.x0 + w * 0.15, x1: k.x1 - w * 0.15, y0: 0, y1: 0 };
+  const yakin = (liste: number[], hedef: number) => liste.reduce<number | null>((e, v) => (e === null || Math.abs(v - hedef) < Math.abs(e - hedef) ? v : e), null);
+  const ust = yakin(cizgiSatirlari(r, { ...cx, y0: k.y0 - pay, y1: k.y0 + pay }, 'yatay'), k.y0);
+  const alt = yakin(cizgiSatirlari(r, { ...cx, y0: k.y1 - pay, y1: k.y1 + pay }, 'yatay'), k.y1);
+  const y0 = ust ?? k.y0, y1 = alt !== null && alt - y0 > h * 0.5 ? alt : k.y1;
+  const yy = { x0: 0, x1: 0, y0: y0 + (y1 - y0) * 0.2, y1: y1 - (y1 - y0) * 0.2 };
+  const px = 5 * OLCEK;
+  const sol = yakin(cizgiSatirlari(r, { ...yy, x0: k.x0 - px, x1: k.x0 + px }, 'dusey', 0.9), k.x0);
+  const sag = yakin(cizgiSatirlari(r, { ...yy, x0: k.x1 - px, x1: k.x1 + px }, 'dusey', 0.9), k.x1);
+  return { x0: sol ?? k.x0, x1: sag ?? k.x1, y0, y1 };
+}
+
+const daralt = (k: Kutu, n: number): Kutu => ({ x0: k.x0 + n, y0: k.y0 + n, x1: k.x1 - n, y1: k.y1 - n });
+
+const HARF_ALANI: AlanId[] = ['yurtdisi', 'cumartesi', 'ucret'];
+const RAKAM_ALANI: AlanId[] = ['ogrenciNo', 'revizyonNo'];
+const TARIH_ALANI: AlanId[] = ['ilkYayin', 'revizyonTarihi', 'dogumTarihi', 'baslama', 'bitis', 'onayTarihi'];
+
+/** Türkçe veri "@" işaretini tanımıyor; ASCII içerikli alanlar İngilizce veriyle okunur. */
+const ASCII_ALANI: AlanId[] = [...HARF_ALANI, ...RAKAM_ALANI, 'dokumanNo', 'sayfaNo', 'ilkYayin', 'revizyonTarihi', 'ogrenciIletisim', 'firmaTel', 'firmaEposta', 'yetkiliEposta', 'yetkiliTel'];
+
+const sadeMetin = (s: string) => s.replace(/\s/g, '').toLocaleLowerCase('tr');
+
+async function hucreOku(z: Hizali, id: AlanId, k: Kutu): Promise<Alan> {
+  const ic = daralt(k, 1.2 * OLCEK);
+  const m = murekkepBul(z.resim, ic);
+  // Hücre kenarında kalan tablo çizgisi parçaları yazı sanılmasın.
+  const W = m.w, H = m.h, O = OLCEK;
+  const cizgi = m.parcalar.filter((p) => {
+    const w = p.x1 - p.x0, h = p.y1 - p.y0;
+    const yanda = p.x0 < 2 * O || p.x1 > W - 4 * O;
+    const altUst = p.y0 < 2 * O || p.y1 > H - 2 * O;
+    return (altUst && h < 1.6 * O && w > 5 * O) || (yanda && w < 2 * O && (h > H * 0.45 || p.x0 < 2 || p.x1 > W - 2));
+  });
+  const yazi = m.parcalar.filter((p) => !cizgi.includes(p));
+  if (yazi.reduce((t, p) => t + p.n, 0) < 30) return { deger: '', guven: 0.95, kaynak: 'ocr' };
+  const X = Math.floor(ic.x0), Y = Math.floor(ic.y0);
+  const yk = { x0: X + Math.min(...yazi.map((p) => p.x0)), y0: Y + Math.min(...yazi.map((p) => p.y0)), x1: X + Math.max(...yazi.map((p) => p.x1)), y1: Y + Math.max(...yazi.map((p) => p.y1)) };
+  const kh = yk.y1 - yk.y0, kw = yk.x1 - yk.x0;
+  if (kh < 2 * OLCEK) return kw > 2 * OLCEK ? { deger: '-', guven: 0.9, kaynak: 'ocr' } : { deger: '', guven: 0.8, kaynak: 'ocr' };
+  const pay = OLCEK;
+  const kirp = { x0: Math.max(ic.x0, yk.x0 - pay), x1: Math.min(ic.x1, yk.x1 + pay), y0: Math.max(ic.y0, yk.y0 - pay), y1: Math.min(ic.y1, yk.y1 + pay) };
+  const gorsel = kes(z.tuval, kirp, 1.25, 20);
+  const g = cizim(gorsel);
+  const [r0, g0, b0] = g.getImageData(24, 24, 1, 1).data;
+  for (const p of cizgi) {
+    g.fillStyle = r0 + g0 + b0 > 450 ? `rgb(${r0},${g0},${b0})` : '#fff';
+    g.fillRect((X + p.x0 - 2 - kirp.x0) * 1.25 + 20, (Y + p.y0 - 2 - kirp.y0) * 1.25 + 20, (p.x1 - p.x0 + 4) * 1.25, (p.y1 - p.y0 + 4) * 1.25);
+  }
+  const cok = kh > 14 * OLCEK;
+  const izinli = RAKAM_ALANI.includes(id) ? '0123456789' : HARF_ALANI.includes(id) && kw < 12 * OLCEK ? 'EHeh-X' : '';
+  const s = await ocr(gorsel, cok ? 'blok' : 'satir', izinli, ASCII_ALANI.includes(id) ? 'eng' : 'tur');
+  if (import.meta.env.DEV) (globalThis as { __kes?: unknown[] }).__kes?.push([id, s.metin, s.guven, gorsel.toDataURL(), kes(z.tuval, k).toDataURL()]);
+  let deger = s.metin.replace(/^[|[\]\s]+|[|[\]\s]+$/g, '');
+  if (TARIH_ALANI.includes(id)) deger = deger.replace(/(\d)\s+(?=[\d./-])|([./-])\s+(?=\d)/g, '$1$2').replace(/,/g, '.');
+  // Sayfa genelindeki okuma aynı sonucu verdiyse güven artar.
+  const ikinci = birlestir(z.sozcukler.filter((x) => icinde(x, k)));
+  const ayni = deger !== '' && sadeMetin(ikinci) === sadeMetin(deger);
+  const guven = ayni ? Math.max(s.guven, 0.9) : Math.min(s.guven, 0.88);
+  if (!deger) return { deger: ikinci.replace(/^[|[\]\s]+$/, ''), guven: 0.3, kaynak: 'ocr' };
+  return { deger, guven, kaynak: 'ocr' };
+}
+
+export async function belgeOku(dosya: File, ilerle: Ilerleme = () => {}): Promise<Okuma> {
+  ilerle(0.05, 'Dosya açılıyor');
+  const bas = new Uint8Array(await dosya.slice(0, 1024).arrayBuffer());
+  const pdfMi = String.fromCharCode(...bas).includes('%PDF-');
+  const sayfa = pdfMi ? await pdfOku(await dosya.arrayBuffer()) : await resimOku(dosya);
+  const z = await hizala(sayfa, ilerle);
+  const uyarilar: string[] = [];
+  if (sayfa.sayfaSayisi > 1) uyarilar.push(`Dosya ${sayfa.sayfaSayisi} sayfa; yalnızca ilk sayfa denetlendi.`);
+  if (!z.bulundu) uyarilar.push('Form düzeni tanınamadı. Belge EK-1 olmayabilir, çok bulanık ya da eksik taranmış olabilir.');
+
+  // Uzun değerler satırları büyütüp altındakileri kaydırır; her hücre, yanındaki matbu etiketlerin kayması kadar düzeltilir.
+  const sapma = z.bulundu
+    ? pikselEs(eslestir(z.sozcukler)).map(([x, y, u, v]) => {
+        const [a, b] = uygula(z.h, x, y);
+        return { y, dx: u - a, dy: v - b };
+      }).filter((q) => Math.abs(q.dx) < 25 * OLCEK && Math.abs(q.dy) < 70 * OLCEK)
+    : [];
+  const ortanca = (l: number[]) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)] ?? 0;
+  const esle = (k: Kutu): Kutu => {
+    const p = K(k);
+    const cy = (p.y0 + p.y1) / 2;
+    const yakin = [...sapma].sort((a, b) => Math.abs(a.y - cy) - Math.abs(b.y - cy)).slice(0, 3).filter((q) => Math.abs(q.y - cy) < 25 * OLCEK);
+    // Küçük sapmalar okuma gürültüsüdür, onları tablo çizgilerine oturtma adımı zaten giderir.
+    const esik = (v: number) => (Math.abs(v) > 5 * OLCEK ? v : 0);
+    const dx = esik(ortanca(yakin.map((q) => q.dx))), dy = esik(ortanca(yakin.map((q) => q.dy)));
+    const [x0, y0] = uygula(z.h, p.x0, p.y0);
+    const [x1, y1] = uygula(z.h, p.x1, p.y1);
+    return { x0: x0 + dx, y0: y0 + dy, x1: x1 + dx, y1: y1 + dy };
+  };
+  const dijital = !sayfa.tarama && z.sozcukler.length > 40;
+  const alanlar: Belge['alanlar'] = {};
+  const kutular: Okuma['kutular'] = {};
+
+  /** Başlık satırı "KABUL FORMU" sözcüklerinden bulunur; bulunamazsa beklenen yer kullanılır. */
+  const baslikBul = (): Kutu => {
+    const b = esle(HUCRELER.baslik!);
+    const s = z.sozcukler.find((x) => duz(x.metin) === 'kabul' && x.y0 < z.tuval.height * 0.25);
+    return s ? { ...b, y0: s.y0 - 6, y1: s.y1 + 6 } : b;
+  };
+
+  const girisler = Object.entries(HUCRELER) as [AlanId, Kutu][];
+  let i = 0;
+  for (const [id, k] of girisler) {
+    ilerle(0.4 + (0.45 * i++) / girisler.length, 'Alanlar okunuyor');
+    const kutu = id === 'baslik' ? baslikBul() : oturt(z.resim, esle(k));
+    kutular[id] = kutu;
+    if (dijital) {
+      const s = z.sozcukler.filter((x) => icinde(x, kutu));
+      const m = s.length ? null : murekkepBul(z.resim, daralt(kutu, 1.2 * OLCEK));
+      // Metin yok ama mürekkep var: alan elle, kaşeyle ya da resimle doldurulmuş.
+      alanlar[id] = m && m.sayi > 60 ? await hucreOku(z, id, kutu) : { deger: birlestir(s), guven: 1, kaynak: 'metin' };
+    } else if (id === 'baslik') {
+      const s = z.sozcukler.filter((x) => icinde(x, { ...kutu, y0: kutu.y0 - 12, y1: kutu.y1 + 12 }));
+      alanlar[id] = { deger: birlestir(s), guven: s.length ? Math.max(0.6, s.reduce((t, x) => t + x.guven, 0) / s.length) : 0.3, kaynak: 'ocr' };
+    } else alanlar[id] = await hucreOku(z, id, kutu);
+  }
+
+  // Sağ üstteki EK ibaresi
+  const ekKutu = esle(EK_BOLGESI);
+  kutular.ek = ekKutu;
+  let ek = birlestir(z.sozcukler.filter((x) => icinde(x, ekKutu)));
+  if (!/ek/i.test(ek) && !dijital) ek = (await ocr(kes(z.tuval, ekKutu, 1, 10), 'satir')).metin;
+  // OCR "EK-1" yazısındaki rakamı sık sık harfe çevirir.
+  ek = ek.replace(/(E[Kk]\s*[-–—.]?\s*)[Iİl|!]/, '$11').replace(/[–—.]/, '-');
+  alanlar.ek = { deger: ek, guven: /EK\s*-?\s*1A?\b/i.test(ek) ? 0.95 : 0.4, kaynak: dijital ? 'metin' : 'ocr' };
+
+  // Öğrenci onayı: konumu "Tarih:" ve "İmza:" etiketlerinden bul.
+  ilerle(0.88, 'Kaşe ve imzalar inceleniyor');
+  const etiket = (ad: RegExp, k: Kutu) => {
+    const q = esle(k);
+    return z.sozcukler.find((x) => ad.test(duz(x.metin)) && icinde(x, q));
+  };
+  const tEt = etiket(/^tarih/, { x0: 34, y0: 610, x1: 80, y1: 650 });
+  const iEt = etiket(/^[iı]mza/, { x0: 130, y0: 610, x1: 180, y1: 650 });
+  const tarihK = esle(ONAY_TARIHI);
+  if (tEt) { tarihK.x0 = tEt.x1 + 2; tarihK.y0 = tEt.y0 - 4 * OLCEK; tarihK.y1 = tEt.y1 + 2 * OLCEK; }
+  if (iEt) tarihK.x1 = iEt.x0 - 2;
+  kutular.onayTarihi = tarihK;
+  const tarihMetni = birlestir(z.sozcukler.filter((x) => icinde(x, tarihK)));
+  if (dijital && (tarihMetni || murekkepBul(z.resim, tarihK).sayi < 60)) alanlar.onayTarihi = { deger: tarihMetni, guven: 1, kaynak: 'metin' };
+  else alanlar.onayTarihi = await hucreOku({ ...z }, 'onayTarihi', { x0: tarihK.x0 - OLCEK, x1: tarihK.x1 + OLCEK, y0: tarihK.y0 - OLCEK, y1: tarihK.y1 + OLCEK });
+
+  const sayfaAlani = z.tuval.width * z.tuval.height;
+  const yapisik = (k: Kutu): GomuluResim[] =>
+    sayfa.resimler.filter((r) => {
+      const a = alani(r);
+      if (a > sayfaAlani * 0.25 || a < 100) return false;
+      const c = kesisim(r, k);
+      return c > a * 0.4 || c > alani(k) * 0.4;
+    });
+  // Bazı tarama uygulamaları sayfayı çok sayıda katman ya da şerit olarak kaydeder.
+  const katmanli = sayfa.tarama && sayfa.resimler.length > 12;
+  const girdi = (kutu: Kutu, yoksay: Kutu[]): KutuGirdisi => ({
+    resim: z.resim, kutu, yoksay, olcek: OLCEK, tarama: !dijital,
+    yapisik: katmanli ? [] : yapisik(kutu), dijitalEk: sayfa.ekler.some((e) => kesisim(e, kutu) > 0),
+  });
+
+  const kk = oturt(z.resim, esle(KASE_KUTUSU));
+  kutular.kase = kk;
+  const kasePay = daralt(kk, 1.5 * OLCEK);
+  const matbu = esle({ x0: 384, y0: 457, x1: 435, y1: 471 });
+  const etiketler = z.sozcukler.filter((x) => icinde(x, { x0: matbu.x0 - 20, y0: matbu.y0 - 20, x1: matbu.x1 + 20, y1: matbu.y1 + 20 }) && /^([iı]mza|kaşe|kase)/.test(duz(x.metin)));
+  const kaseYoksay = etiketler.length ? etiketler.map((e) => ({ x0: e.x0 - 4, y0: e.y0 - 5, x1: e.x1 + 4, y1: e.y1 + 7 })) : [matbu];
+  const kg = girdi(kasePay, dijital ? [...kaseYoksay, ...z.sozcukler.filter((x) => icinde(x, kasePay))] : [...kaseYoksay, matbu]);
+  const ki = ayir(kg);
+  const kase = izYap(kg, ki, 'Kaşe', ki.kase, ki.kaseEmin);
+  const yetkiliImza = izYap(kg, ki, 'İmza', ki.imza, ki.imzaEmin);
+
+  const ik = esle(OGRENCI_IMZASI);
+  if (iEt) { ik.x0 = iEt.x1 + 3; ik.y0 = iEt.y0 - 21 * OLCEK; ik.y1 = iEt.y1 - 1.5 * OLCEK; }
+  kutular.ogrenciImza = ik;
+  const og = girdi(ik, dijital ? z.sozcukler.filter((x) => icinde(x, ik)) : []);
+  const oi = ayir(og);
+  // Öğrenci kutusunda kaşe beklenmez; mürekkep varsa imza sayılır.
+  const oVar = oi.imza || oi.kase || oi.m.sayi > alani(ik) * 0.006;
+  const ogrenciImza = izYap(og, oi, 'İmza', oVar, oi.imza || !oVar);
+
+  // Firma bölümünde kaşe: tablo çizgilerini aşan renkli mürekkep.
+  let firmaKasesi = false;
+  if (kase.var && kk) {
+    const y = kes(z.tuval, kasePay, 1, 10);
+    const o = await ocr(y, 'blok');
+    alanlar.yetkiliKaseMetni = { deger: o.metin.replace(/[iİ]mza\s*\/\s*Kaşe/i, '').trim(), guven: 0.8, kaynak: 'ocr' };
+  }
+  const f = esle(FIRMA_BOLUMU);
+  const fm = murekkepBul(z.resim, daralt(f, OLCEK));
+  const tasan = fm.parcalar.filter((p) => p.y1 - p.y0 > 18 * OLCEK && p.y1 - p.y0 < fm.h * 0.9 && p.x1 - p.x0 > 12 * OLCEK).length;
+  const fResim = yapisik(f).length > 0;
+  if (fResim || (fm.renkli > (f.x1 - f.x0) * (f.y1 - f.y0) * 0.02 && tasan > 0)) {
+    firmaKasesi = true;
+    const o = await ocr(kes(z.tuval, f, 1, 10), 'blok');
+    alanlar.firmaKaseMetni = { deger: o.metin, guven: 0.8, kaynak: 'ocr' };
+  }
+
+  ilerle(1, 'Tamamlandı');
+  const ozetAl = (g: KutuGirdisi) => g.yapisik.map((r) => r.ozet).filter(Boolean);
+  return {
+    belge: { alanlar, firmaKasesi, kase, yetkiliImza, ogrenciImza },
+    tuval: z.tuval, kutular, tarama: !dijital, uyarilar, ozetler: { kase: ozetAl(kg), ogrenciImza: ozetAl(og) },
+  };
+}
