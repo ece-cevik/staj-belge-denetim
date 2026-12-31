@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { GUVEN_ESIGI, type Kural, KURALLAR } from '../denetim/kurallar';
 import type { AlanId, Karar } from '../denetim/turler';
 import type { Kutu } from '../okuma/geometri';
@@ -15,7 +15,7 @@ function kutulari(k: Kural, b: BelgeKaydi): Kutu[] {
   return k.alanlar.map((id) => q[id]).filter((x): x is Kutu => !!x);
 }
 
-export function BelgeGorunumu({ b, sonuc, degistir }: { b: BelgeKaydi; sonuc: GorunenSonuc[]; degistir: (d: Partial<BelgeKaydi>) => void }) {
+export function BelgeGorunumu({ b, sonuc, degistir, sabitTarih, kararYok, ek }: { b: BelgeKaydi; sonuc: GorunenSonuc[]; degistir: (d: Partial<BelgeKaydi>) => void; /** Yükleme tarihini sistem belirler. */ sabitTarih?: boolean; /** Kendi kararını verme düğmeleri gizlenir. */ kararYok?: boolean; ek?: ReactNode }) {
   const [suzgec, setSuzgec] = useState<Suzgec>('hepsi');
   const [acik, setAcik] = useState<number | null>(null);
   const [boyut, setBoyut] = useState<[number, number]>([1, 1]);
@@ -73,9 +73,10 @@ export function BelgeGorunumu({ b, sonuc, degistir }: { b: BelgeKaydi; sonuc: Go
           </div>
           <span className={`damga d-${o.disi || o.yanlis ? 'yanlis' : o.kontrol ? 'kontrol' : 'dogru'}`}>{hukum}</span>
         </div>
+        {ek}
         {b.okuma.uyarilar.map((u) => <p key={u} className="uyari" role="status">{u}</p>)}
         <div className="arac">
-          <label>Yükleme tarihi <input type="date" value={b.yuklemeTarihi} onChange={(e) => e.target.value && degistir({ yuklemeTarihi: e.target.value })} /></label>
+          {!sabitTarih && <label>Yükleme tarihi <input type="date" value={b.yuklemeTarihi} onChange={(e) => e.target.value && degistir({ yuklemeTarihi: e.target.value })} /></label>}
           <div className="suzgec" role="group" aria-label="Maddeleri süz">
             {([['hepsi', 'Hepsi'], ['yanlis', 'Yanlış'], ['kontrol', 'Kontrol et']] as const).map(([d, ad]) => (
               <button key={d} aria-pressed={suzgec === d} onClick={() => setSuzgec(d)}>{ad}</button>
@@ -90,7 +91,7 @@ export function BelgeGorunumu({ b, sonuc, degistir }: { b: BelgeKaydi; sonuc: Go
           return (
             <div key={g} className="grup">
               <h2>{g}</h2>
-              {l.map((s) => <Madde key={s.no} s={s} k={KURALLAR.find((k) => k.no === s.no)!} b={b} acik={acik === s.no} ac={() => setAcik(acik === s.no ? null : s.no)} degistir={degistir} />)}
+              {l.map((s) => <Madde key={s.no} s={s} k={KURALLAR.find((k) => k.no === s.no)!} b={b} acik={acik === s.no} ac={() => setAcik(acik === s.no ? null : s.no)} degistir={degistir} kararYok={kararYok} />)}
             </div>
           );
         })}
@@ -99,7 +100,7 @@ export function BelgeGorunumu({ b, sonuc, degistir }: { b: BelgeKaydi; sonuc: Go
   );
 }
 
-function Madde({ s, k, b, acik, ac, degistir }: { s: GorunenSonuc; k: Kural; b: BelgeKaydi; acik: boolean; ac: () => void; degistir: (d: Partial<BelgeKaydi>) => void }) {
+function Madde({ s, k, b, acik, ac, degistir, kararYok }: { kararYok?: boolean; s: GorunenSonuc; k: Kural; b: BelgeKaydi; acik: boolean; ac: () => void; degistir: (d: Partial<BelgeKaydi>) => void }) {
   const alanlar = b.okuma!.belge.alanlar;
   const kararVer = (v: Karar) => {
     const y = { ...b.kararlar };
@@ -136,11 +137,11 @@ function Madde({ s, k, b, acik, ac, degistir }: { s: GorunenSonuc; k: Kural; b: 
               <input value={b.duzeltmeler[id] ?? alanlar[id]?.deger ?? ''} placeholder="Boş" onChange={(e) => duzelt(id, e.target.value)} />
             </label>
           ))}
-          <div className="elle-karar" role="group" aria-label="Kendi kararın">
+          {!kararYok && <div className="elle-karar" role="group" aria-label="Kendi kararın">
             <span>Kararı değiştir</span>
             <button aria-pressed={b.kararlar[s.no] === 'dogru'} onClick={() => kararVer('dogru')}>Doğru</button>
             <button aria-pressed={b.kararlar[s.no] === 'yanlis'} onClick={() => kararVer('yanlis')}>Yanlış</button>
-          </div>
+          </div>}
         </div>
       )}
     </article>

@@ -25,8 +25,9 @@ try {
     const dis = [];
     p.on('request', (r) => { if (!/^(http:\/\/localhost:4319|blob:|data:)/.test(r.url())) dis.push(r.url()); });
     p.on('pageerror', (e) => console.log('  sayfa hatası', e.message));
-    p.on('console', (m) => m.type() === 'error' && console.log('  konsol', m.text()));
-    await p.goto('http://localhost:4319/');
+    // Sunucusuz çalışırken /api/durum isteğinin başarısız olması beklenir.
+    p.on('console', (m) => m.type() === 'error' && !/404|502|JSON/.test(m.text()) && console.log('  konsol', m.text()));
+    await p.goto('http://localhost:4319/#/denetle');
     const b = Date.now();
     await p.setInputFiles('input[type=file]', yol);
     await p.waitForSelector('.hukum, .bos p:text("okunamadı")', { timeout: 180000 });

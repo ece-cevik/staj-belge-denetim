@@ -3,3 +3,5 @@ dist
 public/motor
 *.log
 __pycache__
+dist-sunucu
+veri

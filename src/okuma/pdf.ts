@@ -59,11 +59,37 @@ function resimOzeti(r: unknown): string {
   return `${o.width}x${o.height}-${f.toString(16)}`;
 }
 
-export async function pdfOku(veri: ArrayBuffer): Promise<Sayfa> {
-  const gorev = pdfjs.getDocument({
+export const pdfAc = (veri: ArrayBuffer) =>
+  pdfjs.getDocument({
     data: veri, cMapUrl: `${KOK}cmaps/`, cMapPacked: true, standardFontDataUrl: `${KOK}standard_fonts/`,
     wasmUrl: `${KOK}wasm/`, iccUrl: `${KOK}iccs/`, enableXfa: false,
   });
+
+/** Metin katmanındaki sözcükler, verilen görünümün piksel koordinatlarında. */
+export async function metinKatmani(s: pdfjs.PDFPageProxy, v: pdfjs.PageViewport): Promise<Sozcuk[]> {
+  const sozcukler: Sozcuk[] = [];
+  const metin = await s.getTextContent();
+  for (const it of metin.items) {
+    if (!('str' in it) || !it.str.trim()) continue;
+    const t = carp(v.transform, it.transform);
+    const boy = Math.hypot(t[2], t[3]);
+    const en = it.width * v.scale;
+    let i = 0;
+    for (const p of it.str.split(/(\s+)/)) {
+      if (p.trim()) {
+        sozcukler.push({
+          metin: p, guven: 1, x0: t[4] + (en * i) / it.str.length, x1: t[4] + (en * (i + p.length)) / it.str.length,
+          y0: t[5] - boy * 0.8, y1: t[5] + boy * 0.2,
+        });
+      }
+      i += p.length;
+    }
+  }
+  return sozcukler;
+}
+
+export async function pdfOku(veri: ArrayBuffer): Promise<Sayfa> {
+  const gorev = pdfAc(veri);
   const belge = await gorev.promise;
   try {
     const s = await belge.getPage(1);
@@ -74,24 +100,7 @@ export async function pdfOku(veri: ArrayBuffer): Promise<Sayfa> {
     const tuval = tuvalYap(v.width, v.height);
     await s.render({ canvas: tuval, viewport: v, background: '#ffffff' }).promise;
 
-    const sozcukler: Sozcuk[] = [];
-    const metin = await s.getTextContent();
-    for (const it of metin.items) {
-      if (!('str' in it) || !it.str.trim()) continue;
-      const t = carp(v.transform, it.transform);
-      const boy = Math.hypot(t[2], t[3]);
-      const en = it.width * olcek;
-      let i = 0;
-      for (const p of it.str.split(/(\s+)/)) {
-        if (p.trim()) {
-          sozcukler.push({
-            metin: p, guven: 1, x0: t[4] + (en * i) / it.str.length, x1: t[4] + (en * (i + p.length)) / it.str.length,
-            y0: t[5] - boy * 0.8, y1: t[5] + boy * 0.2,
-          });
-        }
-        i += p.length;
-      }
-    }
+    const sozcukler = await metinKatmani(s, v);
 
     const ekler: Kutu[] = [];
     for (const a of await s.getAnnotations()) {

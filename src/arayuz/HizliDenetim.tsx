@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { KURALLAR } from '../denetim/kurallar';
-import type { ModelAyari } from '../okuma/model';
 import { Ayarlar } from './Ayarlar';
 import { BelgeGorunumu } from './BelgeGorunumu';
 import { type BelgeKaydi, bugun, csvYap, ozetle, sonuclar } from './durum';
-import { Kurallar } from './Kurallar';
+import { ayarOku, ayarSakla, hataMetni, okut } from './okut';
 
 const ORNEKLER = [
   { dosya: 'ornek-1-sorunsuz.pdf', ad: 'Sorunsuz form', not: 'Taranmış, ıslak imzalı' },
@@ -14,19 +13,7 @@ const ORNEKLER = [
   { dosya: 'ornek-4-donem-ici.pdf', ad: 'Yanlış form', not: 'EK-1A dönem içi staj formu' },
 ];
 const EN_BUYUK = 25 * 1024 * 1024;
-const VARSAYILAN: ModelAyari = { acik: false, adres: 'http://localhost:11434', model: '' };
-
-function ayarOku(): { teslimGunu: number; model: ModelAyari } {
-  try {
-    const a = JSON.parse(localStorage.getItem('ek1-ayar') ?? '{}');
-    return { teslimGunu: a.teslimGunu === 10 ? 10 : 20, model: { ...VARSAYILAN, ...a.model } };
-  } catch {
-    return { teslimGunu: 20, model: VARSAYILAN };
-  }
-}
-
-export function Uygulama() {
-  const [sayfa, setSayfa] = useState<'denetle' | 'kurallar'>('denetle');
+export function HizliDenetim() {
   const [ayar, setAyar] = useState(ayarOku);
   const [ayarAcik, setAyarAcik] = useState(false);
   const [belgeler, setBelgeler] = useState<BelgeKaydi[]>([]);
@@ -38,7 +25,7 @@ export function Uygulama() {
   ayarRef.current = ayar;
 
   useEffect(() => {
-    try { localStorage.setItem('ek1-ayar', JSON.stringify(ayar)); } catch { /* Depolama kapalıysa ayar yalnızca bu oturumda geçerli. */ }
+    ayarSakla(ayar);
   }, [ayar]);
 
   const degistir = useCallback((id: string, d: Partial<BelgeKaydi>) => setBelgeler((l) => l.map((b) => (b.id === id ? { ...b, ...d } : b))), []);
@@ -52,27 +39,9 @@ export function Uygulama() {
     (async () => {
       const ilerle = (oran: number, adim: string) => degistir(b.id, { oran, adim });
       try {
-        const { belgeOku } = await import('../okuma/oku');
-        let okuma = await belgeOku(b.dosya, ilerle);
-        const m = ayarRef.current.model;
-        if (m.acik && m.model && okuma.tarama) {
-          try {
-            const { modelleOku } = await import('../okuma/model');
-            okuma = await modelleOku(okuma, m, ilerle);
-          } catch {
-            okuma.uyarilar.push('Yerel modele ulaşılamadı; sonuç onsuz üretildi. Ayarlardan bağlantıyı kontrol et.');
-          }
-        }
-        const blob = await new Promise<Blob | null>((r) => okuma.tuval.toBlob(r, 'image/jpeg', 0.85));
-        // Tuval artık gerekmiyor, belleği bırak.
-        okuma.tuval.width = okuma.tuval.height = 0;
-        degistir(b.id, { asama: 'hazir', okuma, gorsel: blob ? URL.createObjectURL(blob) : undefined });
+        degistir(b.id, { asama: 'hazir', ...(await okut(b.dosya, ayarRef.current.model, ilerle)) });
       } catch (e) {
-        const ad = (e as Error)?.name;
-        degistir(b.id, {
-          asama: 'hata',
-          hata: ad === 'PasswordException' ? 'PDF parola korumalı. Parolasını kaldırıp yeniden yükle.' : ad === 'InvalidPDFException' ? 'Dosya bozuk ya da geçerli bir PDF değil.' : 'Dosya okunamadı. PDF, JPG ya da PNG olduğundan emin ol ve yeniden dene.',
-        });
+        degistir(b.id, { asama: 'hata', hata: hataMetni(e) });
         console.error(e);
       } finally {
         calisiyor.current = false;
@@ -90,7 +59,6 @@ export function Uygulama() {
     if (!yeni.length) return;
     setBelgeler((l) => [...l, ...yeni]);
     setSecili(yeni[0].id);
-    setSayfa('denetle');
   };
 
   const ornekAc = async (ad: string) => {
@@ -128,19 +96,10 @@ export function Uygulama() {
   };
 
   return (
-    <div className="uygulama" {...birak}>
-      <header className="ust">
-        <button className="marka" onClick={() => setSayfa('denetle')}>EK-1 Denetim</button>
-        <nav>
-          <button aria-current={sayfa === 'denetle' ? 'page' : undefined} onClick={() => setSayfa('denetle')}>Belgeler</button>
-          <button aria-current={sayfa === 'kurallar' ? 'page' : undefined} onClick={() => setSayfa('kurallar')}>Kurallar</button>
-          <button onClick={() => setAyarAcik(true)}>Ayarlar</button>
-        </nav>
-      </header>
-
+    <div className="denetleyici" {...birak}>
       <input ref={girdi} type="file" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => { ekle([...(e.target.files ?? [])]); e.target.value = ''; }} />
 
-      {sayfa === 'kurallar' ? <Kurallar /> : belgeler.length === 0 ? (
+      {belgeler.length === 0 ? (
         <main className="giris">
           <h1>Staj kabul formunu göndermeden önce denetle</h1>
           <p className="alt">EK-1 yaz stajı formunu staj komisyonunun 25 maddesine göre inceler, her kararın gerekçesini ve nasıl düzelteceğini yazar.</p>
@@ -148,7 +107,7 @@ export function Uygulama() {
             <span className="birak-baslik">Formu buraya bırak ya da dosya seç</span>
             <span>PDF, JPG veya PNG. Birden çok belge seçebilirsin.</span>
           </button>
-          <p className="gizlilik">Belge bilgisayarından çıkmaz. Okuma ve denetim bu tarayıcıda yapılır, hiçbir sunucuya gönderilmez.</p>
+          <p className="gizlilik">Belge bilgisayarından çıkmaz. Okuma ve denetim bu tarayıcıda yapılır, hiçbir sunucuya gönderilmez. <button className="baglanti" onClick={() => setAyarAcik(true)}>Ayarlar</button></p>
           <section className="ornekler">
             <h2>Belgen yoksa bir örnekle dene</h2>
             <ul>
@@ -180,6 +139,7 @@ export function Uygulama() {
             </ul>
             <div className="liste-alt">
               <button className="dugme" onClick={() => girdi.current?.click()}>Belge ekle</button>
+              <button className="dugme" onClick={() => setAyarAcik(true)}>Ayarlar</button>
               <button className="dugme" onClick={csvIndir} disabled={!belgeler.some((x) => x.asama === 'hazir')}>Sonuçları indir (CSV)</button>
             </div>
           </aside>

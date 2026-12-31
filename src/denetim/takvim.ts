@@ -1,7 +1,10 @@
 import { type Gun, gunEkle, haftaGunu, gun } from './tarih';
 
-/** Yaz stajı yapılabilecek dönem: bahar bütünlemesinin ertesi günü ile güz yarıyılından önceki gün arası. */
-export const YAZ_DONEMI: Record<number, { bas: Gun; bit: Gun | null }> = {
+export interface Donem { bas: Gun; bit: Gun | null }
+export interface Tatil { bas: Gun; bit: Gun; ad: string }
+
+/** Yaz stajı yapılabilecek dönem: bahar bütünlemesinin ertesi günü ile güz yarıyılından önceki gün arası. Yönetici panelinden güncellenebilir. */
+export let YAZ_DONEMI: Record<number, Donem> = {
   2023: { bas: gun(2023, 7, 8), bit: gun(2023, 10, 1) },
   2024: { bas: gun(2024, 6, 15), bit: gun(2024, 9, 8) },
   2025: { bas: gun(2025, 6, 21), bit: gun(2025, 9, 21) },
@@ -10,13 +13,21 @@ export const YAZ_DONEMI: Record<number, { bas: Gun; bit: Gun | null }> = {
 };
 
 /** Yıla göre değişen dinî bayramlar (kural dosyasındaki tablo, arifeler dahil). */
-const DINI: [Gun, Gun][] = [
+let OZEL: Tatil[] = ([
   [gun(2023, 6, 27), gun(2023, 7, 1)],
   [gun(2024, 6, 15), gun(2024, 6, 19)],
   [gun(2025, 6, 5), gun(2025, 6, 9)],
   [gun(2026, 5, 26), gun(2026, 5, 30)],
   [gun(2027, 5, 15), gun(2027, 5, 19)],
-];
+] as [Gun, Gun][]).map(([bas, bit]) => ({ bas, bit, ad: 'Kurban Bayramı' }));
+
+export const ozelTatiller = () => OZEL;
+
+/** Veritabanındaki takvimi devreye alır. */
+export function takvimAyarla(donemler: Record<number, Donem>, tatiller: Tatil[]) {
+  YAZ_DONEMI = donemler;
+  OZEL = tatiller;
+}
 
 const RESMI: Record<string, string> = {
   '1-1': 'Yılbaşı',
@@ -32,7 +43,7 @@ export function tatilAdi(g: Gun): string | null {
   const d = new Date(g * 86400000);
   const r = RESMI[`${d.getUTCMonth() + 1}-${d.getUTCDate()}`];
   if (r) return r;
-  return DINI.some(([a, b]) => g >= a && g <= b) ? 'Kurban Bayramı' : null;
+  return OZEL.find((t) => g >= t.bas && g <= t.bit)?.ad ?? null;
 }
 
 export function isGunu(g: Gun, cumartesi: boolean): boolean {

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { type ModelAyari, modelleriAl } from '../okuma/model';
 
-interface Ayar { teslimGunu: number; model: ModelAyari }
+import type { Ayar } from './okut';
 
-export function Ayarlar({ ayar, degistir, kapat }: { ayar: Ayar; degistir: (a: Ayar) => void; kapat: () => void }) {
+export function Ayarlar({ ayar, degistir, kapat, yalnizModel }: { ayar: Ayar; degistir: (a: Ayar) => void; kapat: () => void; yalnizModel?: boolean }) {
   const d = useRef<HTMLDialogElement>(null);
   const [modeller, setModeller] = useState<string[]>([]);
   const [durum, setDurum] = useState('');
@@ -26,11 +26,11 @@ export function Ayarlar({ ayar, degistir, kapat }: { ayar: Ayar; degistir: (a: A
   return (
     <dialog ref={d} onClose={kapat} aria-labelledby="ayar-baslik">
       <h2 id="ayar-baslik">Ayarlar</h2>
-      <fieldset>
+      {!yalnizModel && <fieldset>
         <legend>Teslim süresi (madde 21)</legend>
         <label className="secenek"><input type="radio" name="gun" checked={ayar.teslimGunu === 20} onChange={() => degistir({ ...ayar, teslimGunu: 20 })} /><span><strong>20 gün</strong> Denetim kurallarında ve formun altındaki notta yazan süre</span></label>
         <label className="secenek"><input type="radio" name="gun" checked={ayar.teslimGunu === 10} onChange={() => degistir({ ...ayar, teslimGunu: 10 })} /><span><strong>10 gün</strong> Staj Yönetim Sistemi'nin uyguladığı süre</span></label>
-      </fieldset>
+      </fieldset>}
       <fieldset>
         <legend>Yerel yapay zekâ (isteğe bağlı)</legend>
         <p>El yazısı, kaşe ve imzada ikinci görüş verir. Bilgisayarında çalışan <a href="https://ollama.com" target="_blank" rel="noreferrer">Ollama</a> görsel dil modelini kullanır, belge yine dışarı çıkmaz.</p>

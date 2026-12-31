@@ -1,33 +1,66 @@
-# EK-1 Denetim
+# BAUN Staj Sistemi
 
-Balıkesir Üniversitesi Bilgisayar Mühendisliği yaz stajı kabul formunu (EK-1, KDYS.FR.0296) staj komisyonunun 25 kuralına göre denetleyen web sitesi. Her madde için **doğru / yanlış** kararı, gerekçesi ve nasıl düzeltileceği gösterilir.
+Balıkesir Üniversitesi Bilgisayar Mühendisliği yaz stajı sürecini tek sitede toplayan ödev projesi: EK-1 formunun otomatik denetimi, online başvuru, toplu onay, staj defteri, sicil fişi arşivi, OBS listesi ve soru-cevap asistanı.
 
-**Belge bilgisayardan çıkmaz.** Okuma, OCR ve denetim tarayıcıda yapılır; sunucu ve veritabanı yoktur. Sayfanın güvenlik politikası (CSP) başka adreslere bağlantıyı engeller, yalnızca aynı bilgisayardaki yerel modele izin verir.
+> Deneme sürümündeki bütün kişi, firma ve belgeler uydurmadır. Üniversitenin resmî sistemi değildir.
 
-## Nasıl çalışır?
+## Modüller
 
-1. **Açma:** PDF sayfası 288 dpi görüntüye çevrilir, metin katmanı ve gömülü resimlerin yeri okunur. JPG ve PNG de yüklenebilir.
-2. **Hizalama:** Matbu sözcükler boş formla eşleştirilir (RANSAC). Eğik, yan dönmüş ya da perspektifli sayfa düzleştirilir, büyümüş satırların kaydırdığı hücreler düzeltilir.
-3. **Okuma:** Bilgisayarda doldurulmuş formda metin katmanı, taranmış formda hücre hücre OCR (Tesseract) kullanılır.
-4. **Kaşe ve imza:** Kutuya eklenmiş PDF resmi, dijital imza, dikdörtgen zemin izi ve mürekkep tonunun değişimi incelenir. Aynı görselin başka belgede tekrarı bildirilir.
-5. **Karar:** Kesin kurallar kodla uygulanır (`src/denetim`). Okuma güveni düşükse madde "Kontrol et" olarak işaretlenir; okunan değer ve karar elle düzeltilebilir.
-6. **Yerel yapay zekâ (isteğe bağlı):** Ayarlardan açılırsa emin olunamayan yerler aynı bilgisayardaki Ollama görsel dil modeline sorulur.
+| Modül | Ne yapar |
+|---|---|
+| Hızlı denetim | EK-1 formunu giriş istemeden 25 maddeye göre inceler. Belge tarayıcıdan çıkmaz. |
+| Başvuru | Öğrenci formu yükler, hataları göndermeden görür. Komisyon düzeltme isteyince gerekçeler öğrenciye gider. |
+| Toplu onay | Komisyonun tarayıcısı belgeleri yeniden okur. Yalnızca 25 maddesi de sorunsuz çıkan başvurular topluca onaylanır, tek Excel dosyası büro adresine gönderilir. |
+| Staj defteri | Boş, kısa, tarihsiz, imzasız ve iş günü dışı sayfaları bulur, defterden cümle seçerek özet çıkarır. Yalnızca hatalı sayfalar yeniden istenebilir. |
+| Sicil fişi | Zarfla gelen fiş taranıp arşive eklenir, aranabilir. Öğrenciye açılmaz. |
+| OBS listesi | Belgeleri tamamlanan öğrenciler danışmana liste ve Excel olarak sunulur. Listede kimlik numarası yoktur. |
+| Bildirimler | Site içinde her aşamada. E-posta ve Telegram, sunucu ayarları girilince çalışır. |
+| Staj asistanı | Bilgi bankası ve akademik takvimden yanıt verir, konu dışını reddeder. Bilmediğini komisyona iletir, komisyonun yanıtını öğrenir. |
+
+## Kişisel veri
+
+- Belge okuma, OCR, denetim ve özet kullanıcının tarayıcısında yapılır. Hiçbir belge ya da soru dışarıdaki bir yapay zekâ servisine gönderilmez. İstenirse aynı bilgisayardaki Ollama modeli ikinci görüş verir.
+- Başvurusu yapılan dosyalar sitenin kendi veritabanında durur. **Gerçek evrak kullanılacaksa site üniversitenin kendi sunucusuna kurulmalıdır**.
 
 ## Çalıştırma
 
+Node.js 22.13 ya da üstü gerekir.
+
 ```bash
 npm install
-npm run dev          # http://localhost:5173
-npm test             # kural testleri
-npm run build && npm run test:uctan   # örnek belgelerle tarayıcı testi (playwright gerekir)
+npm run build
+DEMO=1 npm start        # http://localhost:3000, uydurma kayıtlarla
+npm test                # kural ve asistan testleri
+npm run test:uctan      # örnek belgelerin okunması (playwright gerekir)
+npm run test:sistem     # başvurudan OBS'ye bütün akış (playwright gerekir)
 ```
+
+Windows'ta (PowerShell): `$env:DEMO=1; npm start`
+
+### Ortam değişkenleri
+
+| Ad | Anlamı |
+|---|---|
+| `DEMO=1` | Uydurma kayıtlar ve tek tıkla deneme girişi. Kapalıyken `YONETICI_EPOSTA` ve `YONETICI_PAROLA` (en az 10 karakter) ilk yöneticiyi oluşturur. |
+| `VERITABANI` | SQLite dosyasının yolu, varsayılan `veri/staj.db` |
+| `SMTP_URL`, `EPOSTA_KIMDEN` | E-posta gönderimi. |
+| `TELEGRAM_BOT_TOKEN` | Telegram bildirimleri |
+| `NODE_ENV=production` | Oturum çerezi yalnızca HTTPS ile gönderilir |
+
+## Kod
+
+- `src/denetim`: 25 kural, akademik takvim. Tarayıcı ve sunucu aynı kodu kullanır.
+- `src/okuma`: PDF, tarama, el yazısı, kaşe ve imza okuma (pdf.js, PP-OCRv6, Tesseract).
+- `src/ortak`: ortak tipler, karar hesabı, defter denetimi ve özeti.
+- `src/arayuz`: ekranlar (React).
+- `sunucu`: API, oturum, veritabanı, Excel, bildirim, asistan (Hono, node:sqlite).
+- `scripts/ornek_uret.py`, `scripts/evrak_uret.py`, `scripts/ornek_coz.mjs`: uydurma evrakları üretir ve çözer.
 
 ## Bilinen sınırlar
 
-- El yazısını OCR güvenilir okuyamaz. Bu alanlar "Kontrol et" olur; yerel model açılabilir ya da değer elle yazılabilir.
-- Islak kaşe ve imza kararı görüntüye dayalı bir tahmindir. Testler uydurma örneklerle yapıldı, gerçek belgelerle ölçülmedi.
-- Yerel model `qwen2.5vl:3b` ile bir örnekte denendi: matbu değerleri doğru okudu, ekran kartsız bilgisayarda belge başına yaklaşık 3 dakika sürdü.
-- 2027-28 akademik takvimi yayımlanınca `src/denetim/takvim.ts` güncellenmelidir. Yaz dönemleri ve dinî bayramlar bu dosyadadır.
-- Kurallar dosyası teslim için 20 gün, Staj Yönetim Sistemi 10 gün diyor. Varsayılan 20'dir, ayarlardan değişir.
-
-Örnek belgelerdeki kişi ve firma bilgileri uydurmadır (`scripts/ornek_uret.py`).
+- El yazısı, ıslak kaşe ve imza kararı kesin değildir; emin olunmayan madde "Kontrol et" olur. Gerçek belgelerle doğruluk ölçülmedi.
+- Defter özeti cümle seçerek çıkarılır. Kendi cümleleriyle özet için yerel Ollama modeli gerekir.
+- Asistan yapay zekâ modeli değil, arama ve takvim hesabıdır. Bilmediğini uydurmaz, komisyona iletir.
+- WhatsApp bildirimi yoktur (ücretli iş hesabı gerekir). OBS'ye doğrudan bağlantı yoktur, liste elle işlenir.
+- Kurallar dosyası teslim için 20 gün, Staj Yönetim Sistemi 10 gün diyor. Varsayılan 20'dir, Ayarlar'dan değişir.
+- 2027-28 akademik takvimi yayımlanınca Ayarlar'dan eklenmelidir.

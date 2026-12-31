@@ -40,3 +40,5 @@ export function tarihCoz(ham: string): Gun | null {
   }
   return null;
 }
+
+export const isoYaz = (g: Gun): string => new Date(g * 86400000).toISOString().slice(0, 10);

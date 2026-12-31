@@ -8,6 +8,6 @@ import '@fontsource/source-sans-3/latin-ext-400.css';
 import '@fontsource/source-sans-3/latin-600.css';
 import '@fontsource/source-sans-3/latin-ext-600.css';
 import './arayuz/stil.css';
-import { Uygulama } from './arayuz/Uygulama';
+import { Site } from './arayuz/Site';
 
-createRoot(document.getElementById('kok')!).render(<Uygulama />);
+createRoot(document.getElementById('kok')!).render(<Site />);

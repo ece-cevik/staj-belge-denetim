@@ -143,7 +143,7 @@ export function bicimUygun(id: AlanId, s: string): boolean | null {
   if (id === 'firmaTel') return telefonlar(s).some(telefonGecerli);
   if (id === 'yetkiliTel') return telefonlar(s).some(telefonGecerli) || /^\d{3,6}$/.test(s.trim());
   if (id === 'firmaEposta' || id === 'yetkiliEposta') return epostaGecerli(s);
-  if (id === 'ogrenciIletisim') return epostaBul(s).some(epostaGecerli);
+  if (id === 'ogrenciIletisim') return epostaBul(s).some(epostaGecerli) && (!/\d[\d\s()-]{6,}/.test(s.replace(/\S*@\S*/g, '')) || telefonlar(s.replace(/\S*@\S*/g, '')).some(telefonGecerli));
   return null;
 }
 
@@ -192,8 +192,8 @@ async function hucreOku(z: Hizali, id: AlanId, k: Kutu): Promise<Alan> {
   if (au === true) return { deger: a.metin, guven: a.guven > 0.9 ? 0.85 : 0.65, kaynak: 'ocr', dolu: true };
   if (bu === true) return { deger: b.metin, guven: b.guven > 0.9 ? 0.8 : 0.6, kaynak: 'ocr', dolu: true };
   if (!a.metin) return { deger: b.metin, guven: Math.min(b.guven, 0.4), kaynak: 'ocr', dolu: true };
-  // Biçime uymayan bir değere "yanlış" demek için okumanın çok net olması gerekir.
-  const g = a.guven > 0.95 ? 0.85 : a.guven > 0.9 && au === null ? 0.78 : Math.min(a.guven, 0.6);
+  // Biçime uymayan bir değere "yanlış" demek için iki okumanın aynı olması gerekir (yukarıda döner).
+  const g = au === false ? Math.min(a.guven, 0.65) : a.guven > 0.95 ? 0.85 : a.guven > 0.9 ? 0.78 : Math.min(a.guven, 0.6);
   return { deger: a.metin, guven: g, kaynak: 'ocr', dolu: true };
 }
 
