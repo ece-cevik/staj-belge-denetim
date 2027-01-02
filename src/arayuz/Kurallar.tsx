@@ -14,7 +14,7 @@ export function Kurallar() {
       <ul>
         <li><a href="https://staj.civa.gen.tr/bilgi" target="_blank" rel="noreferrer">Staj Yönetim Sistemi: süreç ve sık sorulanlar</a></li>
         <li><a href="https://ceng.balikesir.edu.tr/staj" target="_blank" rel="noreferrer">Bilgisayar Mühendisliği staj sayfası</a></li>
-        <li><a href="https://kalite.balikesir.edu.tr/formlar" target="_blank" rel="noreferrer">Güncel boş formlar</a></li>
+        <li><a href="#/rehber/belgeler">Boş formlar</a></li>
       </ul>
       <p className="alt">Bu site ön denetim yapar. Son kararı staj komisyonu verir.</p>
     </>

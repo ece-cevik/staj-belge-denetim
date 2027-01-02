@@ -17,7 +17,7 @@ export function Rehber({ sayfa, sunucu, basvur }: { sayfa: string; sunucu: boole
 const EVRE: [string, [string, string, ReactNode][]][] = [
   ['Stajdan önce', [
     ['İşyerini bul', 'Sen', 'Yazılım ya da donanım alanında çalışan, sorumlu mühendisi olan bir yer seç. Uygunluğa komisyon karar verir.'],
-    ['EK-1 formunu doldur', 'Sen ve işyeri', <><a href="#/rehber/belgeler">Belgeler</a> sayfasındaki güncel formu kullan. Kaşe ve imzalar ıslak olmalı. Başlangıç ve bitişi <a href="#/takvim">takvimden hesapla</a>.</>],
+    ['EK-1 formunu doldur', 'Sen ve işyeri', <><a href="#/rehber/belgeler">Belgeler</a> sayfasındaki KDYS.FR.0296 numaralı formu kullan. Kaşe ve imzalar ıslak olmalı. Başlangıç ve bitişi <a href="#/takvim">takvimden hesapla</a>.</>],
     ['EK-3 tablosunu doldur', 'Sen', 'Ücret alsan da almasan da "Öğrenci Bilgileri" bölümünü doldur. "İşletme Bilgileri" yalnızca ücretli stajdan yararlanmak isteyenler içindir.'],
     ['Formu denetle ve gönder', 'Sen', 'Yaz stajı başvuruları 1 Haziran – 15 Temmuz arasındadır. Form, stajdan yeterince önce yüklenmelidir.'],
     ['Onayı bekle', 'Komisyon', 'Düzeltme istenirse gerekçesi bildirim olarak gelir. Onaydan sonra formun aslını bölüm sekreterliğine teslim et.'],
@@ -46,14 +46,14 @@ function Surec() {
   );
 }
 
-const KALITE = 'https://kalite.balikesir.edu.tr/formlar', Y = 'https://baunwebapi.balikesir.edu.tr/uploads/';
+const Y = 'https://baunwebapi.balikesir.edu.tr/uploads/';
 export const EL_KITABI = `${Y}1777569601865.pdf`, YONERGE = `${Y}1737451478850.pdf`;
-/** Fakülte sayfasındaki güncel sürümün kopyası; başka siteye gitmeden inmesi için burada durur. */
-const EK2 = './belgeler/EK-2-issizlik-fonu-katkisi-bilgi-formu.pdf';
+/** Üniversitenin yayımladığı formların kopyası; başka siteye gitmeden inmesi için burada durur. Kabul formu için geçerli numara 0296'dır. */
+const B = './belgeler/', EK2 = `${B}EK-2-issizlik-fonu-katkisi-bilgi-formu.pdf`;
 const BELGE: [string, [string, string, string][]][] = [
   ['Başvuru', [
-    ['EK-1, yaz stajı kabul formu', 'Yaz stajı yapan herkes. Doküman no: KDYS.FR.0296', KALITE],
-    ['EK-1A, dönem içi kabul formu', 'Dönem içinde staj yapanlar. Doküman no: KDYS.FR.0297', KALITE],
+    ['EK-1, yaz stajı kabul formu', 'Yaz stajı yapan herkes. Doküman no: KDYS.FR.0296', `${B}EK-1-yaz-staji-kabul-formu.pdf`],
+    ['EK-1A, dönem içi kabul formu', 'Dönem içinde staj yapanlar. Doküman no: KDYS.FR.0297', `${B}EK-1A-donem-ici-staj-kabul-formu.pdf`],
     ['EK-3, öğrenci ve staj bilgileri tablosu', 'Herkes doldurur. "İşletme Bilgileri" bölümü yalnızca ücretli stajdan yararlanmak isteyenler içindir.', `${Y}1777461457664.xlsx`],
     ['Staj zorunluluk belgesi', 'İşyeri stajın zorunlu olduğunu gösteren yazı isterse', `${Y}1737451599930.pdf`],
   ]],
@@ -74,9 +74,9 @@ function Belgeler({ basvur }: { basvur?: string }) {
   return (
     <>
       <h1>Doldurman gereken belgeler</h1>
-      <p className="alt">Belgeler üniversitenin yayımladığı sürümlerdir. Kabul formlarını her başvuruda oradan yeniden indir, eski sürüm geri çevrilebilir.</p>
+      <p className="alt">Belgeler üniversitenin yayımladığı sürümlerdir. Kabul formunu başka yerden alma, farklı numaralı form geri çevrilir.</p>
       <div className="yonlendir"><p>Formunu doldurduysan göndermeden önce denetle.</p><div className="dugmeler"><a className="dugme ana" href="#/denetle">Formu denetle</a>{basvur && <a className="dugme" href={basvur}>Başvuru yap</a>}</div></div>
-      {BELGE.map(([ad, l]) => <section key={ad}><h2>{ad}</h2><ul className="satirlar kart">{l.map(([b, m, u]) => { const eylem = u === KALITE ? 'Form sayfası' : u.startsWith('http') && u.endsWith('.pdf') ? 'Görüntüle' : 'İndir'; return <li key={b}><span><strong>{b}</strong><small>{m}</small></span><a className="dugme" href={u} {...(u === EK2 ? { download: '' } : { target: '_blank', rel: 'noreferrer' })} aria-label={`${b}: ${eylem}`}>{eylem}</a></li>; })}</ul></section>)}
+      {BELGE.map(([ad, l]) => <section key={ad}><h2>{ad}</h2><ul className="satirlar kart">{l.map(([b, m, u]) => { const eylem = u.startsWith('http') && u.endsWith('.pdf') ? 'Görüntüle' : 'İndir'; return <li key={b}><span><strong>{b}</strong><small>{m}</small></span><a className="dugme" href={u} {...(u.startsWith(B) ? { download: '' } : { target: '_blank', rel: 'noreferrer' })} aria-label={`${b}: ${eylem}`}>{eylem}</a></li>; })}</ul></section>)}
     </>
   );
 }

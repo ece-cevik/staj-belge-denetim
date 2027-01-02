@@ -69,7 +69,7 @@ export const KURALLAR: Kural[] = [
       const donem = /dönem\s*i[çc]i|donem\s*i[çc]i/.test(bas);
       const yazS = /yaz\s*staj/.test(bas);
       if (ekA && donem) return sonuc('kapsamdisi', 'Bu, EK-1A dönem içi staj formu. Kurallar yalnızca EK-1 yaz stajı formu için geçerli.', 'Yaz stajı için EK-1 (KDYS.FR.0296) formunu kullan.');
-      if ((ek1 && donem) || (ekA && yazS)) return yanlis(`Sağ üstteki ${ekA ? 'EK-1A' : 'EK-1'} ile başlıktaki "${donem ? 'Dönem İçi' : 'Yaz stajı'}" ibaresi çelişiyor.`, 'Formu fakülte sayfasından yeniden indir.');
+      if ((ek1 && donem) || (ekA && yazS)) return yanlis(`Sağ üstteki ${ekA ? 'EK-1A' : 'EK-1'} ile başlıktaki "${donem ? 'Dönem İçi' : 'Yaz stajı'}" ibaresi çelişiyor.`, 'Formu Rehber > Belgeler sayfasından yeniden indir.');
       if (ek1 && yazS) return dogru('Sağ üstte EK-1, başlıkta "Zorunlu Staj Kabul Formu (Yaz stajı)" yazıyor.');
       if (donem || ekA) return sonuc('kapsamdisi', 'Belge dönem içi staj formu gibi görünüyor.', undefined, false);
       return yanlis(`${ek1 ? 'Başlıkta "Yaz stajı"' : yazS ? 'Sağ üstte "EK-1"' : 'Belgede "EK-1" ve "Yaz stajı"'} ibaresi bulunamadı.`, 'Doğru formu yüklediğinden ve sayfanın tamamının göründüğünden emin ol.', false);
@@ -296,7 +296,7 @@ export const KURALLAR: Kural[] = [
     no: 25, grup: 'Form ve tarihler', ad: 'Form başlık kutusu', soru: 'Form başlık kutusundaki bilgiler değiştirilmemiş mi?', tur: 'model',
     alanlar: ['dokumanNo', 'ilkYayin', 'revizyonTarihi', 'revizyonNo', 'sayfaNo'],
     denetle(b) {
-      const o = 'Formu fakülte sayfasından yeniden indir, başlık kutusuna dokunma.';
+      const o = 'Formu Rehber > Belgeler sayfasından yeniden indir, başlık kutusuna dokunma.';
       const s: string[] = [];
       const bak = (id: AlanId, ad: string, bek: string) => {
         const v = al(b, id).replace(/\s/g, '');

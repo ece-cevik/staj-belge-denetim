@@ -233,7 +233,7 @@ api.post('/basvurular', async (c) => {
   const eski = await tek('SELECT id, durum, dosya FROM basvuru WHERE ogrenci = ? AND staj = ?', k.id, staj);
   if (eski?.durum === 'onaylandi') dur(409, 'Bu stajın başvurusu zaten onaylandı.');
   const h = await hesapla(d, { id: k.id, no: k.ogrenciNo ?? '' }, bugun(), staj);
-  if (h.ozet.disi) dur(400, 'Bu belge EK-1 yaz stajı formu değil. Güncel EK-1 formunu yükle.');
+  if (h.ozet.disi) dur(400, 'Bu belge EK-1 yaz stajı formu değil. KDYS.FR.0296 numaralı formu yükle.');
   const dosya = await dosyaAl(f.dosya, k.id);
   const id = await islem(async () => {
     if (eski) {
