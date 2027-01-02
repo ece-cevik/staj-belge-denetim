@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type Basvuru, tamamlandi } from '../ortak/tipler';
 import { alanDegeri, ozetle } from '../ortak/hesap';
-import { api, dosyaYolu, formVerisi, git, stajAdi, tarihYaz, useIslem, useOrtam, useVeri } from './api';
+import { api, dosyaYolu, dosyaYukle, git, stajAdi, tarihYaz, useIslem, useOrtam, useVeri } from './api';
 import { Ayarlar } from './Ayarlar';
 import { BelgeGorunumu } from './BelgeGorunumu';
 import { type BelgeKaydi, sonuclar } from './durum';
@@ -101,7 +101,7 @@ function DefterYukle({ b, guncelle, yeniden }: { b: Basvuru; guncelle: (b: Basvu
   });
   const gonder = () => calistir(async () => {
     const { sayfalar, ozet } = hazir!.a;
-    guncelle(await api<Basvuru>(`/basvurular/${b.id}/defter`, 'POST', formVerisi({ dosya: hazir!.f, analiz: JSON.stringify({ sayfalar, ozet }), sahte: sahte ? '1' : '0' })));
+    guncelle(await api<Basvuru>(`/basvurular/${b.id}/defter`, 'POST', { dosya: await dosyaYukle(hazir!.f), analiz: { sayfalar, ozet }, sahte }));
     setHazir(null);
     bildir('Defterin gönderildi.');
   });
@@ -129,7 +129,7 @@ function DefterDurumu({ b, guncelle }: { b: Basvuru; guncelle: (b: Basvuru) => v
   const d = b.defter!;
   const kalan = d.istekler.filter((i) => !i.dosya).length;
   const yukle = (sayfa: number, f: File) => calistir(async () => {
-    guncelle(await api<Basvuru>(`/basvurular/${b.id}/defter/sayfa/${sayfa}`, 'POST', formVerisi({ dosya: f, sahte: sahte ? '1' : '0' })));
+    guncelle(await api<Basvuru>(`/basvurular/${b.id}/defter/sayfa/${sayfa}`, 'POST', { dosya: await dosyaYukle(f), sahte }));
     bildir(`Sayfa ${sayfa} yenilendi.`);
   });
   return (
@@ -152,6 +152,8 @@ function Basvur({ staj, bitti }: { staj: 1 | 2; bitti: (b: Basvuru) => void }) {
   const { mesgul, calistir } = useIslem();
   const [k, setK] = useState<BelgeKaydi | null>(null);
   const [sahte, setSahte] = useState(false);
+  const [itiraz, setItiraz] = useState('');
+  const [itirazAcik, setItirazAcik] = useState(false);
   const [ayar, setAyar] = useState(ayarOku);
   const [ayarAcik, setAyarAcik] = useState(false);
   const sira = useRef(0);
@@ -173,7 +175,7 @@ function Basvur({ staj, bitti }: { staj: 1 | 2; bitti: (b: Basvuru) => void }) {
   const o = ozetle(s);
   const gonder = () => calistir(async () => {
     const denetim = { belge: k!.okuma!.belge, duzeltmeler: k!.duzeltmeler, kararlar: {}, ozetler: k!.okuma!.ozetler };
-    const b = await api<Basvuru>('/basvurular', 'POST', formVerisi({ staj: String(staj), dosya: k!.dosya, denetim: JSON.stringify(denetim), sahte: sahte ? '1' : '0' }));
+    const b = await api<Basvuru>('/basvurular', 'POST', { staj, dosya: await dosyaYukle(k!.dosya), denetim, itiraz, sahte });
     bildir('Başvurun komisyona gönderildi.');
     bitti(b);
   });
@@ -182,7 +184,7 @@ function Basvur({ staj, bitti }: { staj: 1 | 2; bitti: (b: Basvuru) => void }) {
     return (
       <main className="sayfa dar">
         <h1>{stajAdi(staj)} başvurusu</h1>
-        <p className="alt">Doldurulmuş, kaşeli ve imzalı EK-1 formunu yükle. Önce burada denetlenir, sonucu görmeden hiçbir şey gönderilmez.</p>
+        <p className="alt">Doldurulmuş, kaşeli ve imzalı EK-1 formunu yükle. Önce burada denetlenir, sonucu görmeden hiçbir şey gönderilmez. Formun yoksa <a href="#/rehber/belgeler">doldurman gereken belgelere</a> bak.</p>
         <DosyaSec baslik="Formu buraya bırak ya da dosya seç" not="PDF, JPG veya PNG" secildi={sec} />
         {durum.demo && <div className="dugmeler"><span>Belgen yoksa:</span>{ORNEK.map(([f, ad]) => <button key={f} className="dugme" onClick={() => ornekDosya(f).then(sec, (e) => bildir(e.message, 'kotu'))}>{ad}</button>)}</div>}
         <p className="alt"><button className="baglanti" onClick={() => setAyarAcik(true)}>Yerel yapay zekâ ayarı</button></p>
@@ -195,10 +197,12 @@ function Basvur({ staj, bitti }: { staj: 1 | 2; bitti: (b: Basvuru) => void }) {
       <div className="gonder-serit">
         <div>
           {k.asama === 'hazir' && <p>{o.disi ? 'Bu form EK-1 değil, gönderilemez.' : o.yanlis ? `${o.yanlis} madde yanlış. Düzeltmeden gönderirsen komisyon geri çevirebilir.` : o.kontrol ? `${o.kontrol} maddeyi okuyamadık, belgeyle karşılaştır.` : 'Form göndermeye hazır.'}</p>}
+          {k.asama === 'hazir' && !o.disi && (o.yanlis + o.kontrol > 0 || itiraz) && <button className="baglanti" onClick={() => setItirazAcik(true)}>{itiraz ? 'Komisyona açıklaman eklendi, düzenle' : 'Sonuç yanlış mı? Komisyona açıklama yaz'}</button>}
           {k.asama === 'hazir' && !o.disi && <SahteBeyani deger={sahte} degistir={setSahte} />}
         </div>
-        <div className="dugmeler"><button className="dugme" onClick={() => { sira.current++; setK(null); setSahte(false); }}>Başka dosya seç</button>{k.asama === 'hazir' && !o.disi && <button className="dugme ana" disabled={mesgul || (durum.demo && !sahte)} onClick={gonder}>{o.yanlis ? 'Yine de gönder' : 'Komisyona gönder'}</button>}</div>
+        <div className="dugmeler"><button className="dugme" onClick={() => { sira.current++; setK(null); setSahte(false); setItiraz(''); }}>Başka dosya seç</button>{k.asama === 'hazir' && !o.disi && <button className="dugme ana" disabled={mesgul || (durum.demo && !sahte)} onClick={gonder}>{o.yanlis && !itiraz ? 'Yine de gönder' : 'Komisyona gönder'}</button>}</div>
       </div>
+      {itirazAcik && <Pencere baslik="Komisyona açıklama" kapat={() => setItirazAcik(false)}><form className="alanlar" onSubmit={(e) => { e.preventDefault(); setItirazAcik(false); }}><label>Hangi madde yanlış değerlendirildi, belgede ne yazıyor?<textarea rows={5} maxLength={1000} value={itiraz} onChange={(e) => setItiraz(e.target.value)} placeholder="Örnek: 19. maddede kaşe yok diyor ama imza kutusunda soluk mavi kaşe var." /></label><p>Açıklaman başvurunla birlikte gider, komisyon belgeye elle bakar.</p><button className="dugme ana">Tamam</button></form></Pencere>}
     </main>
   );
 }

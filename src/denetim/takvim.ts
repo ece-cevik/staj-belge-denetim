@@ -67,3 +67,14 @@ export function bitisBul(bas: Gun, n: number, cumartesi: boolean): Gun {
     g = gunEkle(g, 1);
   }
 }
+
+/** Mühendislik Fakültesi akademik takviminde yaz stajını sınırlayan tarihler (kural dosyasındaki tablo). */
+export const AKADEMIK: { yil: number; ad: string; bas: Gun; bit: Gun }[] = [
+  { yil: 2026, ad: 'Bahar yarıyıl sonu sınavları', bas: gun(2026, 6, 17), bit: gun(2026, 6, 30) },
+  { yil: 2026, ad: 'Bahar bütünleme sınavları', bas: gun(2026, 7, 8), bit: gun(2026, 7, 14) },
+  { yil: 2026, ad: 'Yaz öğretimi', bas: gun(2026, 7, 27), bit: gun(2026, 8, 28) },
+  { yil: 2026, ad: 'Yaz öğretimi sınavları', bas: gun(2026, 8, 31), bit: gun(2026, 9, 2) },
+  { yil: 2027, ad: 'Bahar yarıyıl sonu sınavları', bas: gun(2027, 6, 10), bit: gun(2027, 6, 18) },
+  { yil: 2027, ad: 'Bahar bütünleme sınavları', bas: gun(2027, 6, 28), bit: gun(2027, 7, 2) },
+  { yil: 2027, ad: 'Yaz öğretimi', bas: gun(2027, 7, 19), bit: gun(2027, 8, 20) },
+];

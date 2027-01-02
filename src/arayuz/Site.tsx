@@ -4,18 +4,20 @@ import { isodan } from '../denetim/tarih';
 import type { Bildirim, Durum, Rol } from '../ortak/tipler';
 import { api, git, OrtamBaglami, tarihYaz, useVeri, useYol } from './api';
 import { Bot } from './Bot';
-import { Giris } from './Giris';
+import { Acilis, Giris } from './Giris';
 import { HizliDenetim } from './HizliDenetim';
-import { Kurallar } from './Kurallar';
+import { Rehber } from './Rehber';
+import { Takvim } from './Takvim';
+import { bugun as gercekBugun } from './durum';
 import { Ogrenci } from './Ogrenci';
 import { Simge } from './Simge';
 
 const Yonetim = lazy(() => import('./Yonetim'));
 
 const MENU: Record<Rol, [string, string][]> = {
-  ogrenci: [['stajlarim', 'Stajlarım'], ['denetle', 'Hızlı denetim'], ['kurallar', 'Kurallar']],
-  yonetici: [['basvurular', 'Başvurular'], ['defterler', 'Defterler'], ['sicil', 'Sicil fişleri'], ['obs', 'OBS listesi'], ['sorular', 'Sorular'], ['ayarlar', 'Ayarlar']],
-  danisman: [['obs', 'OBS listesi'], ['kurallar', 'Kurallar']],
+  ogrenci: [['stajlarim', 'Stajlarım'], ['denetle', 'Hızlı denetim'], ['takvim', 'Takvim'], ['rehber', 'Rehber']],
+  yonetici: [['basvurular', 'Başvurular'], ['defterler', 'Defterler'], ['sicil', 'Sicil fişleri'], ['obs', 'OBS listesi'], ['sorular', 'Sorular'], ['takvim', 'Takvim'], ['rehber', 'Rehber'], ['ayarlar', 'Ayarlar']],
+  danisman: [['obs', 'OBS listesi'], ['takvim', 'Takvim'], ['rehber', 'Rehber']],
 };
 
 export function Site() {
@@ -42,13 +44,14 @@ export function Site() {
   if (durum === null) return <p className="yukleniyor" role="status">Açılıyor…</p>;
   const sunucu = durum !== 'yok';
   const k = sunucu ? durum.kullanici : null;
-  const menu = k ? MENU[k.rol] : ([['', 'Giriş'], ['denetle', 'Hızlı denetim'], ['kurallar', 'Kurallar']] as [string, string][]).slice(sunucu ? 0 : 1);
-  let s = yol[0] || (k ? MENU[k.rol][0][0] : sunucu ? '' : 'denetle');
+  const menu = k ? MENU[k.rol] : ([['', 'Ana sayfa'], ['rehber', 'Rehber'], ['takvim', 'Takvim'], ['denetle', 'Hızlı denetim']] as [string, string][]);
+  let s = yol[0] || (k ? MENU[k.rol][0][0] : '');
   if (s === 'basvuru') s = 'basvurular';
-  const acik = ['denetle', 'kurallar'];
-  if (!acik.includes(s) && !menu.some(([y]) => y === s) && !(k?.rol === 'ogrenci' && s === 'basvur')) s = menu[0][0];
+  if (s === 'kurallar') s = 'rehber';
+  const acik = ['denetle', 'takvim', 'rehber'];
+  if (!acik.includes(s) && !menu.some(([y]) => y === s) && !(k?.rol === 'ogrenci' && s === 'basvur') && !(!k && sunucu && s === 'giris')) s = menu[0][0];
 
-  const govde = s === 'denetle' ? <HizliDenetim /> : s === 'kurallar' ? <Kurallar /> : !k ? <Giris /> : k.rol === 'ogrenci' ? <Ogrenci sayfa={s} yol={yol} /> : <Suspense fallback={<p className="yukleniyor">Yükleniyor…</p>}><Yonetim sayfa={s} yol={yol} /></Suspense>;
+  const govde = s === 'denetle' ? <HizliDenetim /> : s === 'takvim' ? <Takvim bugun={sunucu ? durum.bugun : gercekBugun()} teslimGunu={sunucu ? durum.teslimGunu : 20} /> : s === 'rehber' ? <Rehber sayfa={yol[0] === 'kurallar' ? 'kurallar' : yol[1] ?? ''} sunucu={sunucu} basvur={!sunucu ? undefined : !k ? '#/giris' : k.rol === 'ogrenci' ? '#/stajlarim' : undefined} /> : !k ? (s === 'giris' ? <Giris /> : <Acilis sunucu={sunucu} />) : k.rol === 'ogrenci' ? <Ogrenci sayfa={s} yol={yol} /> : <Suspense fallback={<p className="yukleniyor">Yükleniyor…</p>}><Yonetim sayfa={s} yol={yol} /></Suspense>;
   const cik = async () => { try { await api('/cikis', 'POST'); } finally { await yenile(); git(''); } };
 
   const icerik = (
@@ -57,9 +60,11 @@ export function Site() {
       <header className="ust">
         <a className="marka" href="#/"><img src="./simge.svg" alt="" width="34" height="34" /><span>Staj Sistemi<small>BAUN Bilgisayar Mühendisliği</small></span></a>
         <nav aria-label="Ana menü">{menu.map(([y, ad]) => <a key={y} href={`#/${y}`} aria-current={s === y || (s === 'basvur' && y === 'stajlarim') ? 'page' : undefined}>{ad}</a>)}</nav>
+        {!k && sunucu && <a className="dugme ana giris-dugme" href="#/giris">Giriş yap</a>}
         {k && <div className="hesap"><Bildirimler /><span className="kisi">{k.ad}<small>{{ ogrenci: k.ogrenciNo, yonetici: 'Yönetici', danisman: 'Danışman' }[k.rol]}</small></span><button className="dugme" onClick={cik}>Çıkış</button></div>}
       </header>
       {govde}
+      <footer className="alt-bilgi"><span>BAUN Bilgisayar Mühendisliği öğrenci projesi</span><a href="#/rehber/veriler">Veriler ve yapay zekâ</a><a href="#/rehber/belgeler">Belgeler</a></footer>
       {sunucu && <Bot />}
       <div className="mesajlar" role="status" aria-live="polite">{mesaj && <p className={`mesaj ${mesaj.tur}`}>{mesaj.m}</p>}</div>
     </div>

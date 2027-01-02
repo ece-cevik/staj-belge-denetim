@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Basvuru } from '../ortak/tipler';
-import { api, dosyaYolu, formVerisi, stajAdi, tarihYaz, useIslem, useOrtam } from './api';
+import { api, dosyaYolu, dosyaYukle, stajAdi, tarihYaz, useIslem, useOrtam } from './api';
 import { Bos, DosyaSec, ornekDosya, Pencere, SahteBeyani } from './Parca';
 import type { KayitProps } from './Yonetim';
 
@@ -38,7 +38,7 @@ function FisEkle({ b, kapat, guncelle }: { b: Basvuru; kapat: () => void; guncel
   const [sahte, setSahte] = useState(false);
   return (
     <Pencere baslik={`${b.ogrenci.ad} sicil fişi`} kapat={kapat}>
-      <form className="alanlar" onSubmit={(e) => { e.preventDefault(); if (f) void calistir(async () => { guncelle(await api<Basvuru>(`/basvurular/${b.id}/sicil`, 'POST', formVerisi({ dosya: f, raf, notlar }))); bildir('Sicil fişi arşive eklendi.'); kapat(); }); }}>
+      <form className="alanlar" onSubmit={(e) => { e.preventDefault(); if (f) void calistir(async () => { guncelle(await api<Basvuru>(`/basvurular/${b.id}/sicil`, 'POST', { dosya: await dosyaYukle(f), raf, notlar })); bildir('Sicil fişi arşive eklendi.'); kapat(); }); }}>
         <div className="dugmeler"><DosyaSec kucuk baslik={f ? 'Başka dosya seç' : 'Taranmış fişi seç'} secildi={setF} />{durum.demo && <button type="button" className="dugme" onClick={() => ornekDosya('ornek-sicil-fisi.pdf').then(setF, (e) => bildir(e.message, 'kotu'))}>Örnek fişi kullan</button>}</div>
         {f && <p>Seçilen: <strong>{f.name}</strong></p>}
         <label>Arşiv yeri<input value={raf} onChange={(e) => setRaf(e.target.value)} placeholder="Örnek: 2026-B-14" maxLength={60} required /></label>

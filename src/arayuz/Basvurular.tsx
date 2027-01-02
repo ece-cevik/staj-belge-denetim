@@ -99,7 +99,7 @@ function Liste({ liste, guncelle, yenile }: KayitProps) {
               <td><strong>{b.ogrenci.ad}</strong><small>{b.ogrenci.no}</small></td>
               <td>{stajAdi(b.staj)}<small>{b.firma || 'Firma okunamadı'}</small></td>
               <td>{tarihYaz(b.baslama)}<small>{tarihYaz(b.bitis)}</small></td>
-              <td><DenetimEtiketi b={b} />{!b.dogrulandi && <small>Öğrencinin ön denetimi</small>}</td>
+              <td><DenetimEtiketi b={b} />{!b.dogrulandi && <small>Öğrencinin ön denetimi</small>}{b.itiraz && <small>Öğrenci açıklama yazdı</small>}</td>
               <td><Etiket d={b.durum} />{b.buroya && <small>Büroya gitti</small>}</td>
               <td><a className="dugme" href={`#/basvuru/${b.id}`} aria-label={`${b.ogrenci.ad} başvurusunu aç`}>Aç</a></td>
             </tr>
@@ -190,6 +190,7 @@ function BasvuruDetay({ b, guncelle, liste }: { b: Basvuru; guncelle: (b: Basvur
     <main className="calisma tek">
       <BelgeGorunumu b={k} sonuc={s} sabitTarih degistir={(d) => { setK({ ...k, ...d }); setDegisti(true); }} ek={<>
         <p className="baslik-alt">Öğrenci no {b.ogrenci.no}. {tarihYaz(b.gonderildi)} tarihinde gönderildi. <a href={dosyaYolu(b.dosya)} target="_blank" rel="noreferrer">Belgeyi aç</a></p>
+        {b.itiraz && <div className="itiraz"><strong>Öğrencinin açıklaması</strong><p>{b.itiraz}</p></div>}
         {b.uyarilar.map((u) => <p key={u} className="uyari">{u}</p>)}
         {b.durum !== 'inceleniyor' && <p className="baslik-alt"><Etiket d={b.durum} /> {b.not}</p>}
       </>} />

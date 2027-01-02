@@ -28,7 +28,9 @@ export interface Basvuru {
   /** Komisyonun tarayıcısında yeniden denetlendi mi? */
   dogrulandi: boolean;
   /** Form ile hesap ya da başka başvurular arasındaki uyuşmazlıklar. */
-  uyarilar: string[]; not: string; buroya: string | null; obs: string | null; defter: Defter | null; sicil: Sicil | null;
+  uyarilar: string[]; not: string;
+  /** Öğrencinin ön denetim sonucuna itirazı ya da komisyona açıklaması. */
+  itiraz: string; buroya: string | null; obs: string | null; defter: Defter | null; sicil: Sicil | null;
 }
 
 export interface Bildirim { id: number; baslik: string; metin: string; baglanti: string; okundu: boolean; tarih: string }
@@ -37,6 +39,7 @@ export interface Bilgi { id: number; soru: string; yanit: string; kaynak: string
 export interface TakvimKaydi { donemler: { yil: number; bas: string; bit: string | null }[]; tatiller: { bas: string; bit: string; ad: string }[] }
 export interface GenelAyar { buroEposta: string; teslimGunu: number; basvuruAcik: boolean; demoTarih: string }
 export interface Durum { kullanici: Kullanici | null; bugun: string; demo: boolean; takvim: TakvimKaydi; teslimGunu: number; basvuruAcik: boolean; kanallar: { eposta: boolean; telegram: boolean } }
+export interface GunlukKaydi { id: number; kisi: string; islem: string; tarih: string }
 export interface Gonderim { id: number; kime: string; adet: number; durum: string; dosya: number; tarih: string }
 
 /** Komisyonun elini sürmeden topluca onaylayabileceği başvuru: yeniden denetlenmiş ve hiçbir maddede sorun yok. */

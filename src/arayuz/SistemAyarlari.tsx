@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { GenelAyar, Kullanici, Rol, TakvimKaydi } from '../ortak/tipler';
-import { api, git, useIslem, useOrtam, useVeri } from './api';
+import type { GenelAyar, GunlukKaydi, Kullanici, Rol, TakvimKaydi } from '../ortak/tipler';
+import { api, git, tarihYaz, useIslem, useOrtam, useVeri } from './api';
 import { Pencere, Yukleniyor } from './Parca';
 
 export function SistemAyarlari() {
@@ -39,10 +39,16 @@ export function SistemAyarlari() {
         <button className="dugme ana" disabled={mesgul}>Takvimi kaydet</button>
       </form>
       <Kullanicilar />
+      <Gunluk />
       {durum.demo && <section className="kart"><h2>Deneme verileri</h2><p>Yüklenen bütün belgeleri siler, uydurma kayıtları baştan oluşturur.</p><button className="dugme tehlike" onClick={() => setSifirla(true)}>Deneme verilerini sıfırla</button></section>}
       {sifirla && <Pencere baslik="Deneme verileri sıfırlansın mı?" kapat={() => setSifirla(false)}><p>Bütün başvurular, defterler ve eklenen hesaplar silinir. Geri alınamaz.</p><div className="dugmeler"><button className="dugme tehlike" disabled={mesgul} onClick={() => calistir(async () => { await api('/sifirla', 'POST'); git(''); await yenile(); bildir('Deneme verileri sıfırlandı. Yeniden giriş yap.'); })}>Sil ve baştan oluştur</button><button className="dugme" onClick={() => setSifirla(false)}>Vazgeç</button></div></Pencere>}
     </main>
   );
+}
+
+function Gunluk() {
+  const { veri, hata, yenile } = useVeri<GunlukKaydi[]>('/gunluk');
+  return <section className="kart"><h2>İşlem günlüğü</h2><p>Komisyonun açtığı belgeler ve verdiği kararlar. Son 300 kayıt görünür.</p>{!veri ? <Yukleniyor hata={hata} /> : <details onToggle={(e) => { if (e.currentTarget.open) void yenile(); }}><summary>Kayıtları göster</summary>{!veri.length ? <p>Henüz kayıt yok.</p> : <ul className="satirlar">{veri.map((x) => <li key={x.id}><span><strong>{x.islem}</strong><small>{x.kisi}, {tarihYaz(x.tarih)} {x.tarih.slice(11, 16)}</small></span></li>)}</ul>}</details>}</section>;
 }
 
 const ROL_ADI: Record<Rol, string> = { ogrenci: 'Öğrenci', yonetici: 'Yönetici', danisman: 'Danışman' };

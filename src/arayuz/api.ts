@@ -5,10 +5,10 @@ import type { Durum } from '../ortak/tipler';
 export class ApiHatasi extends Error { constructor(m: string, readonly kod: number) { super(m); } }
 
 export async function api<T = unknown>(yol: string, yontem = 'GET', govde?: unknown): Promise<T> {
-  const form = govde instanceof FormData;
+  const ham = govde instanceof Blob;
   let r: Response;
   try {
-    r = await fetch(`./api${yol}`, { method: yontem, headers: { 'x-staj': '1', ...(govde && !form ? { 'Content-Type': 'application/json' } : {}) }, body: form ? govde : govde ? JSON.stringify(govde) : undefined });
+    r = await fetch(`./api${yol}`, { method: yontem, headers: { 'x-staj': '1', ...(govde ? { 'Content-Type': ham ? 'application/octet-stream' : 'application/json' } : {}) }, body: ham ? govde : govde ? JSON.stringify(govde) : undefined });
   } catch {
     throw new ApiHatasi('Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.', 0);
   }
@@ -19,7 +19,13 @@ export async function api<T = unknown>(yol: string, yontem = 'GET', govde?: unkn
   }
   return v as T;
 }
-export const formVerisi = (d: Record<string, string | Blob>) => { const f = new FormData(); for (const [k, v] of Object.entries(d)) f.append(k, v); return f; };
+const PARCA = 4 * 1024 * 1024;
+/** Dosyayı 4 MB'lık parçalarla yükler; dönen değer kayıt isteğine konur. */
+export async function dosyaYukle(f: File): Promise<{ yukleme: string; ad: string }> {
+  let yukleme = '';
+  for (let i = 0; i * PARCA < f.size; i++) yukleme = (await api<{ id: string }>(`/parca?sira=${i}${i ? `&id=${yukleme}` : ''}`, 'POST', f.slice(i * PARCA, (i + 1) * PARCA))).id;
+  return { yukleme, ad: f.name };
+}
 
 interface Ortam { durum: Durum; yenile: () => Promise<void>; bildir: (m: string, tur?: 'iyi' | 'kotu') => void; surum: number }
 export const OrtamBaglami = createContext<Ortam>(null as unknown as Ortam);

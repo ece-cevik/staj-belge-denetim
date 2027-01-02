@@ -8,23 +8,26 @@ Balıkesir Üniversitesi Bilgisayar Mühendisliği yaz stajı sürecini tek site
 
 | Modül | Ne yapar |
 |---|---|
+| Staj rehberi | Açılış sayfasından "Nasıl staj yaparım?" adımlarına, doldurulacak belgelere, el kitabına, yönergeye ve sık sorulanlara götürür. |
+| Takvim | Başlangıç gününden 20 iş gününü sayar, son tarihleri gösterir, takvim dosyası verir. |
 | Hızlı denetim | EK-1 formunu giriş istemeden 25 maddeye göre inceler. Belge tarayıcıdan çıkmaz. |
-| Başvuru | Öğrenci formu yükler, hataları göndermeden görür. Komisyon düzeltme isteyince gerekçeler öğrenciye gider. |
+| Başvuru | Öğrenci formu yükler, hataları göndermeden görür. Katılmadığı madde için komisyona açıklama yazabilir. Komisyon düzeltme isteyince gerekçeler öğrenciye gider. |
 | Toplu onay | Komisyonun tarayıcısı belgeleri yeniden okur. Yalnızca 25 maddesi de sorunsuz çıkan başvurular topluca onaylanır, tek Excel dosyası büro adresine gönderilir. |
 | Staj defteri | Boş, kısa, tarihsiz, imzasız ve iş günü dışı sayfaları bulur, defterden cümle seçerek özet çıkarır. Yalnızca hatalı sayfalar yeniden istenebilir. |
 | Sicil fişi | Zarfla gelen fiş taranıp arşive eklenir, aranabilir. Öğrenciye açılmaz. |
 | OBS listesi | Belgeleri tamamlanan öğrenciler danışmana liste ve Excel olarak sunulur. Listede kimlik numarası yoktur. |
 | Bildirimler | Site içinde her aşamada. E-posta ve Telegram, sunucu ayarları girilince çalışır. |
 | Staj asistanı | Bilgi bankası ve akademik takvimden yanıt verir, konu dışını reddeder. Bilmediğini komisyona iletir, komisyonun yanıtını öğrenir. |
+| İşlem günlüğü | Komisyon üyelerinin onay, belge açma ve ayar işlemlerini kaydeder. |
 
 ## Kişisel veri
 
 - Belge okuma, OCR, denetim ve özet kullanıcının tarayıcısında yapılır. Hiçbir belge ya da soru dışarıdaki bir yapay zekâ servisine gönderilmez. İstenirse aynı bilgisayardaki Ollama modeli ikinci görüş verir.
-- Başvurusu yapılan dosyalar sitenin kendi veritabanında durur. **Gerçek evrak kullanılacaksa site üniversitenin kendi sunucusuna kurulmalıdır**.
+- Başvurusu yapılan dosyalar sitenin kendi veritabanında durur. **Gerçek evrak kullanılacaksa site üniversitenin kendi sunucusuna kurulmalıdır**; Vercel ve Neon yurt dışı bulut hizmetleridir, oradaki yayın yalnızca uydurma evrak içindir.
 
 ## Çalıştırma
 
-Node.js 22.13 ya da üstü gerekir.
+Node.js 22 ya da üstü gerekir. Ayrıca veritabanı kurmak gerekmez: `DATABASE_URL` yoksa gömülü Postgres (PGlite) kullanılır.
 
 ```bash
 npm install
@@ -37,13 +40,22 @@ npm run test:sistem     # başvurudan OBS'ye bütün akış (playwright gerekir)
 
 Windows'ta (PowerShell): `$env:DEMO=1; npm start`
 
+## Yayın (Vercel)
+
+1. Vercel'de bu depoyu içe aktarıp **Deploy** de. Rehber, takvim ve hızlı denetim hemen çalışır.
+2. Projenin **Storage** sekmesinden **Neon (Postgres)** ekle, bölge olarak **Frankfurt** seç ve projeye bağla. `DATABASE_URL` kendiliğinden eklenir.
+3. **Deployments → Redeploy** de. Tablolar ve uydurma kayıtlar ilk ziyarette oluşur, sonra kalıcıdır.
+
+Ana dala gönderilen her değişiklik kendiliğinden yayınlanır. `scripts/vercel.mjs` yayın çıktısını (Build Output API) üretir: statik site CDN'den, `/api` tek bir Node.js işlevinden sunulur. Vercel tek istekte en çok 4,5 MB kabul ettiği için dosyalar 4 MB'lık parçalarla yüklenir; belge sınırı 30 MB'tır. Deneme verileri Ayarlar sayfasından sıfırlanabilir.
+
 ### Ortam değişkenleri
 
 | Ad | Anlamı |
 |---|---|
-| `DEMO=1` | Uydurma kayıtlar ve tek tıkla deneme girişi. Kapalıyken `YONETICI_EPOSTA` ve `YONETICI_PAROLA` (en az 10 karakter) ilk yöneticiyi oluşturur. |
-| `VERITABANI` | SQLite dosyasının yolu, varsayılan `veri/staj.db` |
-| `SMTP_URL`, `EPOSTA_KIMDEN` | E-posta gönderimi. |
+| `DEMO=1` | Uydurma kayıtlar ve tek tıkla deneme girişi. Kapalıyken `YONETICI_EPOSTA` ve `YONETICI_PAROLA` (en az 10 karakter) ilk yöneticiyi oluşturur. Vercel'de varsayılan olarak açıktır. |
+| `DATABASE_URL` | Postgres bağlantı adresi. Gerçek kullanımda üniversitenin kendi Postgres sunucusu yazılır. |
+| `VERITABANI` | `DATABASE_URL` yokken gömülü veritabanının klasörü, varsayılan `veri/staj` |
+| `SMTP_URL`, `EPOSTA_KIMDEN` | E-posta gönderimi |
 | `TELEGRAM_BOT_TOKEN` | Telegram bildirimleri |
 | `NODE_ENV=production` | Oturum çerezi yalnızca HTTPS ile gönderilir |
 
@@ -53,7 +65,7 @@ Windows'ta (PowerShell): `$env:DEMO=1; npm start`
 - `src/okuma`: PDF, tarama, el yazısı, kaşe ve imza okuma (pdf.js, PP-OCRv6, Tesseract).
 - `src/ortak`: ortak tipler, karar hesabı, defter denetimi ve özeti.
 - `src/arayuz`: ekranlar (React).
-- `sunucu`: API, oturum, veritabanı, Excel, bildirim, asistan (Hono, node:sqlite).
+- `sunucu`: API, oturum, veritabanı, Excel, bildirim, asistan (Hono, Postgres).
 - `scripts/ornek_uret.py`, `scripts/evrak_uret.py`, `scripts/ornek_coz.mjs`: uydurma evrakları üretir ve çözer.
 
 ## Bilinen sınırlar

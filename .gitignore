@@ -5,3 +5,4 @@ public/motor
 __pycache__
 dist-sunucu
 veri
+.vercel

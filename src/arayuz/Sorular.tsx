@@ -44,7 +44,7 @@ function Yanitla({ d, kapat, bitti }: { d: Duzen; kapat: () => void; bitti: () =
       <form className="alanlar" onSubmit={(e) => { e.preventDefault(); void gonder(); }}>
         {d.tur === 'soru' ? <p><strong>{d.s.metin}</strong></p> : <label>Soru<input value={soru} onChange={(e) => setSoru(e.target.value)} required maxLength={500} /></label>}
         <label>Yanıt<textarea rows={6} value={yanit} onChange={(e) => setYanit(e.target.value)} required maxLength={2000} /></label>
-        {d.tur === 'soru' && <label className="secenek"><input type="checkbox" checked={kaydet} onChange={(e) => setKaydet(e.target.checked)} /><span>Asistan bundan sonra benzer sorulara bu yanıtı versin</span></label>}
+        {d.tur === 'soru' && <label className="secenek"><input type="checkbox" checked={kaydet} onChange={(e) => setKaydet(e.target.checked)} /><span>Asistan bundan sonra benzer sorulara bu yanıtı versin. Soru, adı olmadan Sık sorulanlar sayfasında herkese görünür.</span></label>}
         <button className="dugme ana" disabled={mesgul}>Kaydet</button>
       </form>
     </Pencere>

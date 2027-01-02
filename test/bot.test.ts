@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BILGILER } from '../sunucu/bilgiler';
+import { BILGILER } from '../src/ortak/bilgiler';
 import { yanitla } from '../sunucu/bot';
 
 const B = BILGILER.map(([soru, yanit, kaynak], i) => ({ id: i + 1, soru, yanit, kaynak }));

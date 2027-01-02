@@ -1,53 +1,62 @@
 import { useState } from 'react';
 import { api, git, useIslem, useOrtam } from './api';
-import { Simge } from './Simge';
+import { EL_KITABI, YONERGE } from './Rehber';
 
-const ADIMLAR = [
-  ['Başvur', 'EK-1 formunu yükle, 25 madde anında denetlensin.'],
-  ['Onay al', 'Komisyon onaylar, liste büroya tek Excel ile gider.'],
-  ['Defterini yükle', 'Eksik tarih, imza ve sayfalar tek tek gösterilir.'],
-  ['Tamamla', 'Sicil fişin arşivlenir, danışmanın notu OBS\'ye girer.'],
-];
+/** Herkese açık ilk sayfa: önce staj rehberi, altında başvuru ve doldurulacak belgeler. */
+export function Acilis({ sunucu }: { sunucu: boolean }) {
+  return (
+    <main className="acilis">
+      <section className="nasil">
+        <div>
+          <h1>Nasıl staj yaparım?</h1>
+          <p>İşyeri bulmaktan OBS notuna kadar her adımı, kimin ne yapacağını ve son tarihleri sırayla anlatıyoruz.</p>
+          <div className="dugmeler"><a className="dugme ana buyuk" href="#/rehber/surec">Staj rehberini aç</a><a className="dugme buyuk" href="#/takvim">Stajım ne zaman biter?</a></div>
+        </div>
+        <ol aria-label="Stajın evreleri">
+          <li><a href="#/rehber/surec"><strong>Stajdan önce</strong><span>İşyerini bul, formunu onaylat, sigortanı kontrol et</span></a></li>
+          <li><a href="#/rehber/surec"><strong>Staj sırasında</strong><span>20 iş günü çalış, defterini her gün yaz</span></a></li>
+          <li><a href="#/rehber/surec"><strong>Stajdan sonra</strong><span>Defterini yükle, sicil fişi zarfını teslim et</span></a></li>
+        </ol>
+      </section>
+      <section className="basvuru-yap">
+        <div className="basvuru-ust"><h2>Başvuru yap</h2><p>Önce belgelerini hazırla, sonra formunu burada denetleyip gönder.</p></div>
+        <div className="basvuru-adim ilk"><h3>Belgelerini doldur</h3><p>Yaz stajı için EK-1 formu yeterli. Dönem içinde EK-1A, ücretli stajda ayrıca EK-2 gerekir.</p><a className="dugme ana" href="#/rehber/belgeler">Doldurman gereken belgeler</a></div>
+        <div className="basvuru-adim"><h3>Formunu denetle</h3><p>25 maddeyi göndermeden gör. Giriş gerekmez, belgen bilgisayarından çıkmaz.</p><a className="dugme" href="#/denetle">Formu denetle</a></div>
+        {sunucu && <div className="basvuru-adim"><h3>Komisyona gönder</h3><p>Giriş yap, formunu yükle ve onay durumunu izle.</p><a className="dugme" href="#/giris">Giriş yap ve başvur</a></div>}
+      </section>
+      <section className="kitaplik">
+        <h2>Kitapçık ve yönerge</h2>
+        <a href={EL_KITABI} target="_blank" rel="noreferrer"><span className="kapak" aria-hidden="true">Staj<br />el kitabı</span><span><strong>Staj el kitabı</strong><span>Bölümün hazırladığı, örneklerle anlatan rehber</span><em>PDF'i aç</em></span></a>
+        <a href={YONERGE} target="_blank" rel="noreferrer"><span className="kapak yonerge" aria-hidden="true">Staj<br />yönergesi</span><span><strong>Staj yönergesi</strong><span>Fakültenin resmî staj kuralları</span><em>PDF'i aç</em></span></a>
+      </section>
+    </main>
+  );
+}
 
 export function Giris() {
   const { durum, yenile } = useOrtam();
   const { mesgul, calistir } = useIslem();
   const [eposta, setEposta] = useState('');
   const [parola, setParola] = useState('');
-  const [form, setForm] = useState(!durum.demo);
   const gir = (yol: string, g: object) => calistir(async () => { await api(yol, 'POST', g); git(''); await yenile(); });
   return (
-    <main className="acilis">
-      <section className="kahraman">
-        <div className="kahraman-yazi">
-          <h1>Stajın, başvurudan nota kadar tek yerde</h1>
-          <p>Formunu yükle, hatasını göndermeden gör. Onayını, defterini ve sicil fişini aynı sayfadan izle.</p>
-          {durum.demo && (
-            <div className="demo-giris">
-              <button className="dugme ana" disabled={mesgul} onClick={() => gir('/demo-giris', { rol: 'ogrenci' })}>Öğrenci olarak dene</button>
-              <button className="dugme" disabled={mesgul} onClick={() => gir('/demo-giris', { rol: 'yonetici' })}>Komisyon</button>
-              <button className="dugme" disabled={mesgul} onClick={() => gir('/demo-giris', { rol: 'danisman' })}>Danışman</button>
-            </div>
-          )}
-          {form ? (
-            <form className="giris-formu" onSubmit={(e) => { e.preventDefault(); void gir('/giris', { eposta, parola }); }}>
-              <label>E-posta ya da öğrenci numarası<input value={eposta} onChange={(e) => setEposta(e.target.value)} autoComplete="username" required /></label>
-              <label>Parola<input type="password" value={parola} onChange={(e) => setParola(e.target.value)} autoComplete="current-password" required /></label>
-              <button className="dugme ana" disabled={mesgul}>Giriş yap</button>
-            </form>
-          ) : <button className="baglanti acik" onClick={() => setForm(true)}>Kendi hesabınla giriş yap</button>}
-        </div>
-        <div className="kahraman-kagit" aria-hidden="true">
-          <div className="mini-kagit">
-            <div className="mk-ust"><i /><span>ZORUNLU STAJ KABUL FORMU</span><b>EK-1</b></div>
-            {[['Adı Soyadı', 'Deniz Örnek'], ['Öğrenci No', '202313709945'], ['Firma', 'Örnek Yazılım A.Ş.'], ['Başlama', '03.08.2026'], ['Bitiş', '28.08.2026'], ['İş günü', '20']].map(([a, b]) => <div key={a} className="mk-satir"><span>{a}</span><span>{b}</span><em><Simge ad="onay" boy={16} /></em></div>)}
-            <div className="mk-imza"><span>Öğrenci imzası</span><span /></div>
-            <div className="mk-damga">UYGUN<small>25 / 25 madde</small></div>
-          </div>
-        </div>
-      </section>
-      <ol className="yolculuk">{ADIMLAR.map(([b, m]) => <li key={b}><h2>{b}</h2><p>{m}</p></li>)}</ol>
-      <section className="acilis-alt"><div><h2>Yalnızca formunu mu kontrol edeceksin?</h2><p>Hızlı denetim giriş istemez. Belgen tarayıcından çıkmaz, gerçek formunla kullanabilirsin.</p></div><a className="dugme" href="#/denetle">Hızlı denetimi aç</a></section>
+    <main className="sayfa giris-sayfasi">
+      <h1>Giriş yap</h1>
+      {durum.demo && (
+        <section className="demo-giris">
+          <p>Siteyi parolasız denemek için bir rol seç.</p>
+          <button className="dugme ana" disabled={mesgul} onClick={() => gir('/demo-giris', { rol: 'ogrenci' })}>Öğrenci</button>
+          <button className="dugme" disabled={mesgul} onClick={() => gir('/demo-giris', { rol: 'yonetici' })}>Komisyon</button>
+          <button className="dugme" disabled={mesgul} onClick={() => gir('/demo-giris', { rol: 'danisman' })}>Danışman</button>
+        </section>
+      )}
+      <form className="alanlar" onSubmit={(e) => { e.preventDefault(); void gir('/giris', { eposta, parola }); }}>
+        {durum.demo && <h2>Kendi hesabınla</h2>}
+        <label>E-posta ya da öğrenci numarası<input value={eposta} onChange={(e) => setEposta(e.target.value)} autoComplete="username" required /></label>
+        <label>Parola<input type="password" value={parola} onChange={(e) => setParola(e.target.value)} autoComplete="current-password" required /></label>
+        <button className="dugme ana" disabled={mesgul}>Giriş yap</button>
+        <p className="alt">Hesabın yoksa staj komisyonu açar.</p>
+      </form>
     </main>
   );
 }

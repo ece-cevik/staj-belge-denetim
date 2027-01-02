@@ -2,10 +2,8 @@ import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { compress } from 'hono/compress';
-import { tohumla } from './tohum';
 import { api } from './uygulama';
 
-await tohumla();
 const app = new Hono();
 app.use(async (c, next) => {
   await next();

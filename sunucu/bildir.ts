@@ -1,5 +1,5 @@
 import nodemailer from 'nodemailer';
-import { calistir, ekle, simdi, tek } from './veri';
+import { calistir, ekle, kayitSonrasi, simdi, tek } from './veri';
 
 const posta = process.env.SMTP_URL ? nodemailer.createTransport(process.env.SMTP_URL) : null;
 const kimden = process.env.EPOSTA_KIMDEN ?? 'Staj Sistemi <staj@example.com>';
@@ -20,14 +20,14 @@ export async function epostaGonder(kime: string, konu: string, metin: string, ek
 }
 
 /** Site içi bildirimi yazar; açık olan e-posta ve Telegram kanallarına da iletir. */
-export function bildir(kullanici: number, baslik: string, metin: string, baglanti: string) {
-  ekle('INSERT INTO bildirim (kullanici, baslik, metin, baglanti, tarih) VALUES (?, ?, ?, ?, ?)', kullanici, baslik, metin, baglanti, simdi());
-  calistir('DELETE FROM bildirim WHERE kullanici = ? AND id NOT IN (SELECT id FROM bildirim WHERE kullanici = ? ORDER BY id DESC LIMIT 200)', kullanici, kullanici);
-  const k = tek('SELECT eposta, eposta_bildirim, telegram FROM kullanici WHERE id = ?', kullanici);
+export async function bildir(kullanici: number, baslik: string, metin: string, baglanti: string) {
+  await ekle('INSERT INTO bildirim (kullanici, baslik, metin, baglanti, tarih) VALUES (?, ?, ?, ?, ?)', kullanici, baslik, metin, baglanti, simdi());
+  await calistir('DELETE FROM bildirim WHERE kullanici = ? AND id NOT IN (SELECT id FROM bildirim WHERE kullanici = ? ORDER BY id DESC LIMIT 200)', kullanici, kullanici);
+  const k = await tek('SELECT eposta, eposta_bildirim, telegram FROM kullanici WHERE id = ?', kullanici);
   if (!k) return;
-  if (k.eposta_bildirim && posta) void epostaGonder(k.eposta, baslik, metin);
+  if (k.eposta_bildirim && posta) kayitSonrasi(() => epostaGonder(k.eposta, baslik, metin));
   if (k.telegram && tg)
-    void fetch(`https://api.telegram.org/bot${tg}/sendMessage`, {
+    kayitSonrasi(() => fetch(`https://api.telegram.org/bot${tg}/sendMessage`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: k.telegram, text: `${baslik}\n${metin}` }), signal: AbortSignal.timeout(10000),
-    }).catch(() => console.error('telegram gönderilemedi'));
+    }).catch(() => console.error('telegram gönderilemedi')));
 }
