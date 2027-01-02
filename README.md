@@ -1,8 +1,75 @@
 # BAUN Staj Sistemi
 
-Balıkesir Üniversitesi Bilgisayar Mühendisliği yaz stajı sürecini tek sitede toplayan ödev projesi: EK-1 formunun otomatik denetimi, online başvuru, toplu onay, staj defteri, sicil fişi arşivi, OBS listesi ve soru-cevap asistanı.
+Balıkesir Üniversitesi Bilgisayar Mühendisliği öğrencilerinin yaz stajını, işyeri bulmaktan OBS notuna kadar tek sitede toplayan ödev projesi. EK-1 formunu 25 kurala göre kendisi okuyup denetler.
 
-> Deneme sürümündeki bütün kişi, firma ve belgeler uydurmadır. Üniversitenin resmî sistemi değildir.
+**[Siteyi aç](https://staj-belge-denetim.vercel.app/)** · [Ekranlar](#ekranlar) · [Modüller](#modüller) · [Kişisel veri](#kişisel-veri) · [Çalıştırma](#çalıştırma) · [Yayın](#yayın-vercel)
+
+<img src="docs/ekranlar/ana-sayfa.webp" alt="Ana sayfa: Nasıl staj yaparım ve Başvuru yap bölümleri" width="100%">
+
+> Ekranlardaki ve deneme sürümündeki bütün kişi, firma ve belgeler uydurmadır. Üniversitenin resmî sistemi değildir. Giriş sayfasındaki Öğrenci, Komisyon ve Danışman düğmeleriyle parolasız denenebilir.
+
+## Nasıl işler?
+
+```mermaid
+flowchart LR
+  A[Öğrenci formu yükler] --> B[25 madde denetlenir]
+  B --> C{Komisyon inceler}
+  C -- Düzeltme ister --> A
+  C -- Onaylar --> D[Büroya Excel]
+  D --> E[Staj defteri]
+  E --> F[Sicil fişi]
+  F --> G[Danışman OBS'ye girer]
+```
+
+## Ekranlar
+
+### Komisyon
+
+**Başvurular.** Bekleyen formlar, denetim sonucu ve durumla birlikte listelenir. Belgeler yeniden okunur, 25 maddesi de sorunsuz çıkanlar topluca onaylanır.
+
+<img src="docs/ekranlar/komisyon-toplu-onay.webp" alt="Komisyon başvuru listesi ve toplu onay" width="100%">
+
+**Başvuru inceleme.** Solda belge, sağda madde madde sonuç ve gerekçesi. Hatalı alanlar belgenin üzerinde işaretlenir. Düzeltme istenince gerekçeler öğrenciye gider.
+
+<img src="docs/ekranlar/komisyon-inceleme.webp" alt="Komisyonun başvuru inceleme ekranı" width="100%">
+
+<table>
+<tr><td width="50%"><b>Staj defteri</b><br>Özet çıkarılır, yalnızca sorunlu sayfalar yeniden istenir.</td><td width="50%"><b>Sicil fişleri</b><br>Zarfla gelen fiş arşivlenir ve aranır, öğrenciye açılmaz.</td></tr>
+<tr><td><img src="docs/ekranlar/komisyon-defter.webp" alt="Staj defteri" width="100%"></td><td><img src="docs/ekranlar/komisyon-sicil.webp" alt="Sicil fişleri" width="100%"></td></tr>
+</table>
+
+<table>
+<tr><td width="50%"><b>Sorular</b><br>Asistanın bilemediği sorular yanıtlanır, asistan yanıtı öğrenir.</td><td width="50%"><b>Ayarlar</b><br>Teslim süresi, büro adresi, akademik takvim ve hesaplar.</td></tr>
+<tr><td><img src="docs/ekranlar/komisyon-sorular.webp" alt="Sorular" width="100%"></td><td><img src="docs/ekranlar/komisyon-ayarlar.webp" alt="Ayarlar" width="100%"></td></tr>
+</table>
+
+### Öğrenci
+
+**Stajlarım.** Başvurunun hangi aşamada olduğu ve komisyonun istediği düzeltmeler tek yerde görünür.
+
+<img src="docs/ekranlar/ogrenci-geri-bildirim.webp" alt="Öğrencinin Stajlarım ekranı ve komisyonun düzeltme notları" width="100%">
+
+### Danışman
+
+**OBS listesi.** Defteri kabul edilmiş ve sicil fişi gelmiş öğrenciler listelenir, Excel olarak iner. Listede kimlik numarası yoktur.
+
+<img src="docs/ekranlar/danisman-obs.webp" alt="Danışmanın OBS listesi" width="100%">
+
+### Giriş yapmadan
+
+**Hızlı denetim.** Form tarayıcıda okunur, belge bilgisayardan çıkmaz.
+
+<img src="docs/ekranlar/hizli-denetim.webp" alt="Hızlı denetim sonucu" width="100%">
+
+<table>
+<tr><td width="50%"><b>Takvim</b><br>Başlangıç gününden 20 iş gününü sayar.</td><td width="50%"><b>Belgeler</b><br>Doldurulacak formlar doğrudan iner.</td></tr>
+<tr><td><img src="docs/ekranlar/takvim.webp" alt="Takvim" width="100%"></td><td><img src="docs/ekranlar/belgeler.webp" alt="Belgeler" width="100%"></td></tr>
+</table>
+
+<table>
+<tr><td width="50%"><b>Soru sor</b><br>Staj asistanı kaynağını göstererek yanıtlar.</td><td width="50%"><b>Başvuru listesi</b><br>Öğrencinin ön denetimiyle komisyona düşen ilk hali.</td></tr>
+<tr><td><img src="docs/ekranlar/soru-sor.webp" alt="Soru sor" width="100%"></td><td><img src="docs/ekranlar/komisyon-basvurular.webp" alt="Başvuru listesi" width="100%"></td></tr>
+</table>
 
 ## Modüller
 
@@ -66,6 +133,7 @@ Ana dala gönderilen her değişiklik kendiliğinden yayınlanır. `scripts/verc
 - `src/ortak`: ortak tipler, soru-cevap asistanı ve bilgi bankası, karar hesabı, defter denetimi ve özeti.
 - `src/arayuz`: ekranlar (React).
 - `sunucu`: API, oturum, veritabanı, Excel, bildirim (Hono, Postgres).
+- `scripts/ekran_goruntuleri.mjs`: bu sayfadaki ekran görüntülerini yerelde, uydurma kayıtlarla üretir.
 - `scripts/ornek_uret.py`, `scripts/evrak_uret.py`, `scripts/ornek_coz.mjs`: uydurma evrakları üretir ve çözer.
 
 ## Bilinen sınırlar
