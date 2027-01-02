@@ -18,6 +18,7 @@ const EVRE: [string, [string, string, ReactNode][]][] = [
   ['Stajdan önce', [
     ['İşyerini bul', 'Sen', 'Yazılım ya da donanım alanında çalışan, sorumlu mühendisi olan bir yer seç. Uygunluğa komisyon karar verir.'],
     ['EK-1 formunu doldur', 'Sen ve işyeri', <><a href="#/rehber/belgeler">Belgeler</a> sayfasındaki güncel formu kullan. Kaşe ve imzalar ıslak olmalı. Başlangıç ve bitişi <a href="#/takvim">takvimden hesapla</a>.</>],
+    ['EK-3 tablosunu doldur', 'Sen', 'Ücret alsan da almasan da "Öğrenci Bilgileri" bölümünü doldur. "İşletme Bilgileri" yalnızca ücretli stajdan yararlanmak isteyenler içindir.'],
     ['Formu denetle ve gönder', 'Sen', 'Yaz stajı başvuruları 1 Haziran – 15 Temmuz arasındadır. Form, stajdan yeterince önce yüklenmelidir.'],
     ['Onayı bekle', 'Komisyon', 'Düzeltme istenirse gerekçesi bildirim olarak gelir. Onaydan sonra formun aslını bölüm sekreterliğine teslim et.'],
     ['Sigortanı kontrol et', 'Fakülte ve sen', 'Stajdan 3 gün önce e-Devlet\'te "4A İşe Giriş Çıkış" kaydına bak. Kayıt yoksa staja başlama.'],
@@ -51,11 +52,11 @@ const BELGE: [string, [string, string, string][]][] = [
   ['Başvuru', [
     ['EK-1, yaz stajı kabul formu', 'Yaz stajı yapan herkes. Doküman no: KDYS.FR.0296', KALITE],
     ['EK-1A, dönem içi kabul formu', 'Dönem içinde staj yapanlar. Doküman no: KDYS.FR.0297', KALITE],
+    ['EK-3, öğrenci ve staj bilgileri tablosu', 'Herkes doldurur. "İşletme Bilgileri" bölümü yalnızca ücretli stajdan yararlanmak isteyenler içindir.', `${Y}1767788265426.xlsx`],
     ['Staj zorunluluk belgesi', 'İşyeri stajın zorunlu olduğunu gösteren yazı isterse', `${Y}1737451599930.pdf`],
   ]],
-  ['Ücretli staj', [
+  ['Yalnızca ücretli staj', [
     ['EK-2, işsizlik fonu katkısı bilgi formu', 'Ücret alıyorsan. Doküman no: KDYS.FR.0298', KALITE],
-    ['EK-3, katkı başvuru tablosu', 'EK-2 ile birlikte kullanılan Excel dosyası', `${Y}1767788265426.xlsx`],
   ]],
   ['Staj bitince', [
     ['Staj defteri kapağı', 'Defterin ilk sayfası', `${Y}1737451725959.docx`],

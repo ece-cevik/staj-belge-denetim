@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS deneme (anahtar TEXT NOT NULL, son BIGINT NOT NULL);
 CREATE INDEX IF NOT EXISTS d1 ON deneme (anahtar, son);
 CREATE INDEX IF NOT EXISTS b2 ON bildirim (kullanici, id);
 `;
-const SURUM = 2;
+const SURUM = 3;
 
 export type Satir = Record<string, any>;
 interface Sonuc { rows: Satir[] }

@@ -32,6 +32,9 @@ describe('soru-cevap botu', () => {
     ['staj yerini kim buluyor', /sorumluluğu öğrencidedir/],
     ['el kitabı nerede', /ana sayfa/i],
     ['defterim reddedilirse ne olur', /tekrarla/],
+    ['ek-3 ü kim dolduruyor', /herkes doldurur/],
+    ['para almıyorum ek 3 doldurmam gerekir mi', /herkes doldurur/],
+    ['ek-2 yi kim doldurur', /ücretli stajda/],
     ['2027 yaz stajı ne zaman başlar', /03\.07\.2027/],
   ])('%s', (s, bek) => {
     const y = sor(s);

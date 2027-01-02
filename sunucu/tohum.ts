@@ -19,8 +19,11 @@ export async function sifirla() {
 }
 
 export async function tohumla() {
-  // Yeni sürümle gelen bilgiler, eldeki kayıtlara dokunmadan eklenir.
-  for (const b of BILGILER) if (!(await tek('SELECT 1 FROM bilgi WHERE soru = ?', b[0]))) await ekle('INSERT INTO bilgi (soru, yanit, kaynak) VALUES (?, ?, ?)', ...b);
+  // Yeni sürümle gelen ve düzeltilen bilgiler işlenir; komisyonun değiştirdiği yanıtların kaynağı farklı olduğu için onlara dokunulmaz.
+  for (const [soru, yanit, kaynak] of BILGILER) {
+    if (await tek('SELECT 1 FROM bilgi WHERE soru = ?', soru)) await calistir('UPDATE bilgi SET yanit = ? WHERE soru = ? AND kaynak = ?', yanit, soru, kaynak);
+    else await ekle('INSERT INTO bilgi (soru, yanit, kaynak) VALUES (?, ?, ?)', soru, yanit, kaynak);
+  }
   if (await tek('SELECT 1 FROM kullanici LIMIT 1')) return;
   if (!DEMO) {
     const e = process.env.YONETICI_EPOSTA, p = process.env.YONETICI_PAROLA;

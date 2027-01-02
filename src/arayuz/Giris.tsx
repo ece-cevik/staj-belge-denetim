@@ -22,7 +22,7 @@ export function Acilis({ sunucu }: { sunucu: boolean }) {
       </section>
       <section className="basvuru-yap">
         <div className="basvuru-ust"><h2>Başvuru yap</h2><p>Önce belgelerini hazırla, sonra formunu burada denetleyip gönder.</p></div>
-        <div className="basvuru-adim ilk"><h3>Belgelerini doldur</h3><p>Yaz stajı için EK-1 formu yeterli. Dönem içinde EK-1A, ücretli stajda ayrıca EK-2 gerekir.</p><a className="dugme ana" href="#/rehber/belgeler">Doldurman gereken belgeler</a></div>
+        <div className="basvuru-adim ilk"><h3>Belgelerini doldur</h3><p>Yaz stajında EK-1, dönem içinde EK-1A doldurulur. EK-3 tablosunu herkes, EK-2'yi yalnızca ücretli staj yapan doldurur.</p><a className="dugme ana" href="#/rehber/belgeler">Doldurman gereken belgeler</a></div>
         <div className="basvuru-adim"><h3>Formunu denetle</h3><p>25 maddeyi göndermeden gör. Giriş gerekmez, belgen bilgisayarından çıkmaz.</p><a className="dugme" href="#/denetle">Formu denetle</a></div>
         {sunucu && <div className="basvuru-adim"><h3>Komisyona gönder</h3><p>Giriş yap, formunu yükle ve onay durumunu izle.</p><a className="dugme" href="#/giris">Giriş yap ve başvur</a></div>}
       </section>

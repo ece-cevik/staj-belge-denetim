@@ -116,7 +116,8 @@ function tekYanit(soru: string, bilgiler: Bilgi[], bugun: string, teslimGunu: nu
   const agirlik = (k: string) => {
     let w = onbellek.get(k);
     if (w === undefined) onbellek.set(k, (w = Math.log(1 + ix.length / (1 + ix.filter((x) => varMi(x.s, k) || varMi(x.y, k)).length))));
-    return w;
+    // Form adı sorunun asıl konusudur: EK-2 sorusu EK-3 yanıtı almamalı.
+    return /^ek[123]a?$/.test(k) ? w * 3 : w;
   };
   const l = ix.map((x) => ({ b: x.b, p: benzerlik(q, x, agirlik) })).sort((a, b) => b.p - a.p);
   const konuda = KONU.test(t);
