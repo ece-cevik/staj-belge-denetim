@@ -11,7 +11,7 @@ import type { Alan, AlanId, Belge, Iz } from '../src/denetim/turler';
 import { alanDegeri, degerlendir, ozetle } from '../src/ortak/hesap';
 import { sorunsuz, tamamlandi, type Basvuru, type Denetim, type ObsSatiri, type Rol, type TakvimKaydi } from '../src/ortak/tipler';
 import { bildir, epostaGonder, kanallar } from './bildir';
-import { yanitla } from './bot';
+import { yanitla } from '../src/ortak/bot';
 import { excelYap, XLSX } from './excel';
 import { OTURUM_SURESI, oturumAc, oturumdaki, oturumKapat, parolaDogru, parolaOzetle, SAHTE_OZET, sinirAsildi } from './kimlik';
 import { tohumla, sifirla } from './tohum';
@@ -430,8 +430,8 @@ api.post('/bildirimler/okundu', async (c) => { await calistir('UPDATE bildirim S
 /* ---------- Bot ---------- */
 api.post('/sor', async (c) => {
   await sinirla(c, 'sor', 40, 600);
-  const k = c.get('k'), m = metin((await govde(c)).metin, 'Soru', 500);
-  const y = yanitla(m, await hepsi('SELECT * FROM bilgi') as any, bugun(), ayarlar().teslimGunu);
+  const k = c.get('k'), g = await govde(c), m = metin(g.metin, 'Soru', 500), onceki = metin(g.onceki, 'Önceki soru', 500, false);
+  const y = yanitla(m, await hepsi('SELECT * FROM bilgi') as any, bugun(), ayarlar().teslimGunu, onceki);
   const kayit = y.durum === 'bekliyor';
   await ekle('INSERT INTO soru (kullanici, metin, yanit, durum, kaynak, tarih) VALUES (?, ?, ?, ?, ?, ?)', k?.id ?? null, m, kayit ? '' : y.metin, y.durum, y.kaynak, simdi());
   await calistir('DELETE FROM soru WHERE durum <> ? AND id NOT IN (SELECT id FROM soru ORDER BY id DESC LIMIT 2000)', 'bekliyor');

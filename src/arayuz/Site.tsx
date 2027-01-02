@@ -3,7 +3,7 @@ import { takvimAyarla } from '../denetim/takvim';
 import { isodan } from '../denetim/tarih';
 import type { Bildirim, Durum, Rol } from '../ortak/tipler';
 import { api, git, OrtamBaglami, tarihYaz, useVeri, useYol } from './api';
-import { Bot } from './Bot';
+import { Bot, Sohbet } from './Bot';
 import { Acilis, Giris } from './Giris';
 import { HizliDenetim } from './HizliDenetim';
 import { Rehber } from './Rehber';
@@ -15,7 +15,7 @@ import { Simge } from './Simge';
 const Yonetim = lazy(() => import('./Yonetim'));
 
 const MENU: Record<Rol, [string, string][]> = {
-  ogrenci: [['stajlarim', 'Stajlarım'], ['denetle', 'Hızlı denetim'], ['takvim', 'Takvim'], ['rehber', 'Rehber']],
+  ogrenci: [['stajlarim', 'Stajlarım'], ['denetle', 'Hızlı denetim'], ['takvim', 'Takvim'], ['rehber', 'Rehber'], ['sor', 'Soru sor']],
   yonetici: [['basvurular', 'Başvurular'], ['defterler', 'Defterler'], ['sicil', 'Sicil fişleri'], ['obs', 'OBS listesi'], ['sorular', 'Sorular'], ['takvim', 'Takvim'], ['rehber', 'Rehber'], ['ayarlar', 'Ayarlar']],
   danisman: [['obs', 'OBS listesi'], ['takvim', 'Takvim'], ['rehber', 'Rehber']],
 };
@@ -44,14 +44,15 @@ export function Site() {
   if (durum === null) return <p className="yukleniyor" role="status">Açılıyor…</p>;
   const sunucu = durum !== 'yok';
   const k = sunucu ? durum.kullanici : null;
-  const menu = k ? MENU[k.rol] : ([['', 'Ana sayfa'], ['rehber', 'Rehber'], ['takvim', 'Takvim'], ['denetle', 'Hızlı denetim']] as [string, string][]);
+  const menu = k ? MENU[k.rol] : ([['', 'Ana sayfa'], ['rehber', 'Rehber'], ['takvim', 'Takvim'], ['denetle', 'Hızlı denetim'], ['sor', 'Soru sor']] as [string, string][]);
   let s = yol[0] || (k ? MENU[k.rol][0][0] : '');
   if (s === 'basvuru') s = 'basvurular';
   if (s === 'kurallar') s = 'rehber';
-  const acik = ['denetle', 'takvim', 'rehber'];
+  const acik = ['denetle', 'takvim', 'rehber', 'sor'];
   if (!acik.includes(s) && !menu.some(([y]) => y === s) && !(k?.rol === 'ogrenci' && s === 'basvur') && !(!k && sunucu && s === 'giris')) s = menu[0][0];
 
-  const govde = s === 'denetle' ? <HizliDenetim /> : s === 'takvim' ? <Takvim bugun={sunucu ? durum.bugun : gercekBugun()} teslimGunu={sunucu ? durum.teslimGunu : 20} /> : s === 'rehber' ? <Rehber sayfa={yol[0] === 'kurallar' ? 'kurallar' : yol[1] ?? ''} sunucu={sunucu} basvur={!sunucu ? undefined : !k ? '#/giris' : k.rol === 'ogrenci' ? '#/stajlarim' : undefined} /> : !k ? (s === 'giris' ? <Giris /> : <Acilis sunucu={sunucu} />) : k.rol === 'ogrenci' ? <Ogrenci sayfa={s} yol={yol} /> : <Suspense fallback={<p className="yukleniyor">Yükleniyor…</p>}><Yonetim sayfa={s} yol={yol} /></Suspense>;
+  const sohbet = { demo: sunucu && durum.demo, sunucu, kisi: k?.id ?? 0, bugun: sunucu ? durum.bugun : gercekBugun(), teslimGunu: sunucu ? durum.teslimGunu : 20 };
+  const govde = s === 'sor' ? <main className="sayfa sohbet-sayfasi"><h1>Staj asistanına sor</h1><p className="alt">Yanıtlar yönerge, el kitabı, sık sorulanlar ve akademik takvimden gelir.</p><Sohbet {...sohbet} /></main> : s === 'denetle' ? <HizliDenetim /> : s === 'takvim' ? <Takvim bugun={sunucu ? durum.bugun : gercekBugun()} teslimGunu={sunucu ? durum.teslimGunu : 20} /> : s === 'rehber' ? <Rehber sayfa={yol[0] === 'kurallar' ? 'kurallar' : yol[1] ?? ''} sunucu={sunucu} basvur={!sunucu ? undefined : !k ? '#/giris' : k.rol === 'ogrenci' ? '#/stajlarim' : undefined} /> : !k ? (s === 'giris' ? <Giris /> : <Acilis sunucu={sunucu} />) : k.rol === 'ogrenci' ? <Ogrenci sayfa={s} yol={yol} /> : <Suspense fallback={<p className="yukleniyor">Yükleniyor…</p>}><Yonetim sayfa={s} yol={yol} /></Suspense>;
   const cik = async () => { try { await api('/cikis', 'POST'); } finally { await yenile(); git(''); } };
 
   const icerik = (
@@ -65,7 +66,7 @@ export function Site() {
       </header>
       {govde}
       <footer className="alt-bilgi"><span>BAUN Bilgisayar Mühendisliği öğrenci projesi</span><a href="#/rehber/veriler">Veriler ve yapay zekâ</a><a href="#/rehber/belgeler">Belgeler</a></footer>
-      {sunucu && <Bot />}
+      {s !== 'sor' && <Bot {...sohbet} />}
       <div className="mesajlar" role="status" aria-live="polite">{mesaj && <p className={`mesaj ${mesaj.tur}`}>{mesaj.m}</p>}</div>
     </div>
   );

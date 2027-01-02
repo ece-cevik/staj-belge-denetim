@@ -5,6 +5,7 @@ import { api, dosyaYolu, dosyaYukle, git, stajAdi, tarihYaz, useIslem, useOrtam,
 import { Ayarlar } from './Ayarlar';
 import { BelgeGorunumu } from './BelgeGorunumu';
 import { type BelgeKaydi, sonuclar } from './durum';
+import { useMotor } from './useMotor';
 import { ayarOku, ayarSakla, hataMetni, okut } from './okut';
 import { DosyaSec, Etiket, ornekDosya, Pencere, SahteBeyani, Yukleniyor } from './Parca';
 
@@ -156,6 +157,7 @@ function Basvur({ staj, bitti }: { staj: 1 | 2; bitti: (b: Basvuru) => void }) {
   const [itirazAcik, setItirazAcik] = useState(false);
   const [ayar, setAyar] = useState(ayarOku);
   const [ayarAcik, setAyarAcik] = useState(false);
+  useMotor();
   const sira = useRef(0);
   useEffect(() => () => { if (k?.gorsel) URL.revokeObjectURL(k.gorsel); }, [k?.gorsel]);
 

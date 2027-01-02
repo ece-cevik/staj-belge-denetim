@@ -3,6 +3,7 @@ import { KURALLAR } from '../denetim/kurallar';
 import { Ayarlar } from './Ayarlar';
 import { BelgeGorunumu } from './BelgeGorunumu';
 import { type BelgeKaydi, bugun, csvYap, ozetle, sonuclar } from './durum';
+import { motorMetni, useMotor } from './useMotor';
 import { ayarOku, ayarSakla, hataMetni, okut } from './okut';
 
 const ORNEKLER = [
@@ -20,6 +21,7 @@ export function HizliDenetim() {
   const [secili, setSecili] = useState<string | null>(null);
   const [uzerinde, setUzerinde] = useState(false);
   const girdi = useRef<HTMLInputElement>(null);
+  const motor = useMotor();
   const calisiyor = useRef(false);
   const ayarRef = useRef(ayar);
   ayarRef.current = ayar;
@@ -107,6 +109,7 @@ export function HizliDenetim() {
             <span className="birak-baslik">Formu buraya bırak ya da dosya seç</span>
             <span>PDF, JPG veya PNG. Birden çok belge seçebilirsin.</span>
           </button>
+          {motorMetni(motor) && <p className="motor" role="status"><progress max={1} value={motor} /> {motorMetni(motor)}</p>}
           <p className="gizlilik">Belge bilgisayarından çıkmaz. Okuma ve denetim bu tarayıcıda yapılır, hiçbir sunucuya gönderilmez. <button className="baglanti" onClick={() => setAyarAcik(true)}>Ayarlar</button></p>
           <section className="ornekler">
             <h2>Belgen yoksa bir örnekle dene</h2>

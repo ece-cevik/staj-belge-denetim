@@ -11,6 +11,8 @@ const BEKLENEN = {
   'public/ornekler/ornek-5-el-yazisi.pdf': [],
   'test/belgeler/telefon-foto.jpg': [],
   'test/belgeler/buyumus-satir.pdf': [],
+  // Başlık tablosu şablondan basık: satırlar bir aşağı kaymamalı.
+  'test/belgeler/basik-baslik.jpg': [],
   'test/belgeler/duzlesmis-yapistirma.pdf': [19, 20, 22],
   'test/belgeler/imzasiz-dijital.pdf': [19, 20, 22],
 };

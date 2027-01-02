@@ -17,7 +17,7 @@ Balıkesir Üniversitesi Bilgisayar Mühendisliği yaz stajı sürecini tek site
 | Sicil fişi | Zarfla gelen fiş taranıp arşive eklenir, aranabilir. Öğrenciye açılmaz. |
 | OBS listesi | Belgeleri tamamlanan öğrenciler danışmana liste ve Excel olarak sunulur. Listede kimlik numarası yoktur. |
 | Bildirimler | Site içinde her aşamada. E-posta ve Telegram, sunucu ayarları girilince çalışır. |
-| Staj asistanı | Bilgi bankası ve akademik takvimden yanıt verir, konu dışını reddeder. Bilmediğini komisyona iletir, komisyonun yanıtını öğrenir. |
+| Staj asistanı | Soru sor sayfasında ve sağ alttaki pencerede sohbet eder. Bilgi bankası ve akademik takvimden yanıt verir, konu dışını reddeder. Bilmediğini komisyona iletir, komisyonun yanıtını öğrenir. |
 | İşlem günlüğü | Komisyon üyelerinin onay, belge açma ve ayar işlemlerini kaydeder. |
 
 ## Kişisel veri
@@ -63,9 +63,9 @@ Ana dala gönderilen her değişiklik kendiliğinden yayınlanır. `scripts/verc
 
 - `src/denetim`: 25 kural, akademik takvim. Tarayıcı ve sunucu aynı kodu kullanır.
 - `src/okuma`: PDF, tarama, el yazısı, kaşe ve imza okuma (pdf.js, PP-OCRv6, Tesseract).
-- `src/ortak`: ortak tipler, karar hesabı, defter denetimi ve özeti.
+- `src/ortak`: ortak tipler, soru-cevap asistanı ve bilgi bankası, karar hesabı, defter denetimi ve özeti.
 - `src/arayuz`: ekranlar (React).
-- `sunucu`: API, oturum, veritabanı, Excel, bildirim, asistan (Hono, Postgres).
+- `sunucu`: API, oturum, veritabanı, Excel, bildirim (Hono, Postgres).
 - `scripts/ornek_uret.py`, `scripts/evrak_uret.py`, `scripts/ornek_coz.mjs`: uydurma evrakları üretir ve çözer.
 
 ## Bilinen sınırlar

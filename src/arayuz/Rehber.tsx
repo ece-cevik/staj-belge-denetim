@@ -73,7 +73,7 @@ function Belgeler({ basvur }: { basvur?: string }) {
       <h1>Doldurman gereken belgeler</h1>
       <p className="alt">Bağlantılar üniversitenin kendi sayfalarına gider. Kabul formlarını her başvuruda oradan yeniden indir, eski sürüm geri çevrilebilir.</p>
       <div className="yonlendir"><p>Formunu doldurduysan göndermeden önce denetle.</p><div className="dugmeler"><a className="dugme ana" href="#/denetle">Formu denetle</a>{basvur && <a className="dugme" href={basvur}>Başvuru yap</a>}</div></div>
-      {BELGE.map(([ad, l]) => <section key={ad}><h2>{ad}</h2><ul className="satirlar kart">{l.map(([b, m, u]) => <li key={b}><span><strong>{b}</strong><small>{m}</small></span><a className="dugme" href={u} target="_blank" rel="noreferrer" aria-label={`${b}: ${u === KALITE ? 'form sayfasını aç' : 'indir'}`}>{u === KALITE ? 'Form sayfası' : 'İndir'}</a></li>)}</ul></section>)}
+      {BELGE.map(([ad, l]) => <section key={ad}><h2>{ad}</h2><ul className="satirlar kart">{l.map(([b, m, u]) => <li key={b}><span><strong>{b}</strong><small>{m}</small></span><a className="dugme" href={u} target="_blank" rel="noreferrer" aria-label={`${b}: ${u === KALITE ? 'form sayfasını aç' : u.endsWith('.pdf') ? 'görüntüle' : 'indir'}`}>{u === KALITE ? 'Form sayfası' : u.endsWith('.pdf') ? 'Görüntüle' : 'İndir'}</a></li>)}</ul></section>)}
     </>
   );
 }
@@ -98,7 +98,7 @@ function Sorular({ sunucu }: { sunucu: boolean }) {
     <>
       <h1>Sık sorulanlar</h1>
       <input type="search" value={ara} onChange={(e) => setAra(e.target.value)} placeholder="Sorularda ara" aria-label="Sorularda ara" />
-      {!grup.length && <p>Aramana uyan soru yok.{sunucu && ' Sağ alttaki asistana sorarsan soruyu komisyona iletir.'}</p>}
+      {!grup.length && <p>Aramana uyan soru yok.{sunucu && ' '}{sunucu && <a href="#/sor">Asistana sorarsan</a>}{sunucu && ' soruyu komisyona iletir.'}</p>}
       {grup.map(([ad, x]) => <section key={ad}><h2>{ad}</h2><div className="kart sss">{x.map((s) => <details key={s.soru} open={!!q && uyan.length < 4}><summary>{s.soru}</summary><p>{s.yanit}</p><small>Kaynak: {s.kaynak}</small></details>)}</div></section>)}
     </>
   );

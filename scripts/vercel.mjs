@@ -17,7 +17,7 @@ json(`${C}/config.json`, {
   routes: [
     { src: '/.*', headers: { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' }, continue: true },
     { src: '/assets/.*', headers: { 'Cache-Control': 'public, max-age=31536000, immutable' }, continue: true },
-    { src: '/motor/.*', headers: { 'Cache-Control': 'public, max-age=86400' }, continue: true },
+    { src: '/motor/.*', headers: { 'Cache-Control': 'public, max-age=604800, stale-while-revalidate=2592000' }, continue: true },
     { src: '/api/.*', dest: '/api' },
     { handle: 'filesystem' },
   ],

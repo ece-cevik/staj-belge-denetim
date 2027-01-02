@@ -1,5 +1,5 @@
 /** Botun başlangıç bilgi bankası. Kaynaklar: staj.civa.gen.tr/bilgi, ceng.balikesir.edu.tr/staj, staj yönergesi ve el kitabı. Yönetici panelinden değiştirilebilir. */
-const Y = 'Staj yönergesi', S = 'Staj Yönetim Sistemi sık sorulanlar', B = 'Bölüm staj sayfası';
+const Y = 'Staj yönergesi', S = 'Staj Yönetim Sistemi sık sorulanlar', B = 'Bölüm staj sayfası', K = 'Staj el kitabı';
 export const BILGILER: [string, string, string][] = [
   ['Kaç gün staj yapmam gerekiyor, toplam staj süresi nedir?', 'Zorunlu staj toplam 40 iş günüdür: Staj I 20 ve Staj II 20 iş günü.', Y],
   ['Gönüllü staj yapabilir miyim?', 'Hayır, bölüm yalnızca zorunlu staj için belge ve sigorta işlemi yapıyor.', S],
@@ -21,7 +21,7 @@ export const BILGILER: [string, string, string][] = [
   ['Onay gelmeden staja başlayabilir miyim?', 'Hayır. Onay ve sigorta girişi olmadan başlanan günler geçerli sayılmaz.', Y],
   ['SGK sigortamı kim yapıyor, sigorta primini kim ödüyor?', 'Sigorta girişini ve primini fakülte yapar, senin ya da firmanın ödeme yapması gerekmez.', S],
   ['Sigorta girişim yapıldı mı, SGK nereden kontrol edilir?', 'Stajdan 3 gün önce e-Devlet\'te "4A İşe Giriş Çıkış Bildirgesi" sayfasına bak. Kayıt görünmüyorsa staja başlama, mfstaj@balikesir.edu.tr adresine yaz.', S],
-  ['Staj tarihimi veya firmamı değiştirebilir miyim, stajı nasıl iptal ederim?', 'Değişiklik ve iptal için en az 5 gün önce dilekçeyle mfstaj@balikesir.edu.tr adresine başvurman gerekir.', S],
+  ['Staj tarihimi, yerimi veya firmamı değiştirebilir miyim, stajı nasıl iptal ederim?', 'Değişiklik ve iptal için en az 5 gün önce dilekçeyle mfstaj@balikesir.edu.tr adresine başvurman gerekir.', S],
   ['Staj sırasında hastalanırsam veya sağlık raporu alırsam ne yapmalıyım?', 'Raporunu aynı gün sisteme yükle ve mfstaj@balikesir.edu.tr adresine gönder. Raporlu günler staj süresine eklenir, bitiş tarihini komisyonla netleştir.', S],
   ['Yurt dışında staj yapabilir miyim, Erasmus stajı sayılır mı?', 'Yapabilirsin. Yurt dışında SGK girişi yapılmaz, sigortanı kendin yaptırırsın. Erasmus stajının sayılması için önceden komisyon onayı gerekir.', Y],
   ['Staj defteri nasıl hazırlanır, kaç sayfa olmalı?', 'Her iş günü için en az bir sayfa yazılır. Yazı tipi Arial, Calibri, Tahoma ya da Times New Roman 12 punto olmalı. Her sayfada tarih, konu, kaşe ve imza bulunur.', Y],
@@ -39,4 +39,16 @@ export const BILGILER: [string, string, string][] = [
   ['Sahte belge veya imza kullanılırsa ne olur?', 'Staj geçersiz sayılır ve disiplin işlemi başlatılır.', Y],
   ['Staj için kime ulaşabilirim, iletişim bilgisi, telefon numarası?', 'Sigorta ve belge işleri için mfstaj@balikesir.edu.tr, bölüm için 0266 612 14 00.', B],
   ['Başvurumun durumunu nereden görürüm, ne zaman onaylanır?', 'Giriş yaptıktan sonra Stajlarım sayfasında görürsün. Her aşamada bildirim de gelir.', 'Bu sistem'],
+  ['Stajı ikiye bölebilir miyim, parça parça staj yapılır mı?', 'Yönergeye göre tek seferde en az 10 iş günü staj yapılmalıdır. Bölüm her stajı 20 iş günü olarak ister, bölmek istiyorsan önce komisyona danış.', Y],
+  ['Yatay veya dikey geçişle (DGS) geldim, önceki stajım sayılır mı?', 'Geçişle gelen öğrencilerin önceki stajlarının sayılıp sayılmayacağına bölüm karar verir. Staj belgelerinle komisyona başvur.', Y],
+  ['Defterde hangi yazı tipi ve punto kullanılmalı, bilgisayarda doldurulur mu?', 'El kitabı 12 punto Arial, Calibri, Tahoma ya da Times New Roman istiyor. Bölümün sayfa şablonunu kullan; fotoğraf, ekran görüntüsü ve kod ekleyebilirsin.', K],
+  ['Staj yerini kim buluyor, okul işyeri ayarlıyor mu?', 'Staj yeri bulma sorumluluğu öğrencidedir. Yerin uygun olup olmadığına staj komisyonu karar verir.', K],
+  ['İşyeri stajın zorunlu olduğunu gösteren belge istiyor, nereden alırım?', 'Rehberdeki Belgeler sayfasından staj zorunluluk belgesini açıp işyerine verebilirsin.', K],
+  ['Staj el kitabı ve yönerge nerede?', 'İkisi de bu sitenin ana sayfasında, "Kitapçık ve yönerge" bölümünde. Görüntüle düğmesiyle açılır.', K],
+  ['Defterim veya stajım reddedilirse ne olur?', 'Komisyon stajı kabul ya da reddeder. Stajın bir bölümünü tekrarlamanı da isteyebilir.', Y],
+  ['Staj sırasında denetleme olur mu, biri işyerine gelir mi?', 'Gerektiğinde bölümün Denetleme Kurulu staj yerini denetleyebilir ve komisyon rapora göre karar verir.', Y],
+  ['Yaz okuluna gidersem staj yapabilir miyim?', 'Yaz okuluna kaldığın dersler ve sınavları sürerken staj yapamazsın. Tarihlerin çakışmadığından emin ol.', Y],
+  ['İki stajın defterini birlikte teslim edebilir miyim?', 'Evet, iki staj yaptıysan belgelerini birlikte teslim edebilirsin.', K],
+  ['Uzaktan (online, remote) staj yapabilir miyim?', 'El kitabı vlog anlatırken online stajdan söz ediyor ama koşullarını yazmıyor. Uzaktan çalışacaksan başvurmadan önce komisyondan onay al.', K],
+  ['İşyerinin kaşesi yoksa ne olur, kaşe zorunlu mu?', 'Formda yetkilinin hem kaşesi hem ıslak imzası aranır, biri eksikse form düzeltmeye döner. İşyerinin kaşesi yoksa önce komisyona danış.', B],
 ];

@@ -6,17 +6,43 @@ const KOK = new URL(`${import.meta.env.BASE_URL}motor/`, location.href).href;
 ort.env.wasm.wasmPaths = `${KOK}ort/`;
 ort.env.wasm.numThreads = 1;
 
+/** Açılmış dosya boyutlarının toplamı; sunucu sıkıştırdığında Content-Length gerçek boyutu vermez. */
+const TOPLAM = 36_000_000;
+let inen = 0;
+const dinleyenler = new Set<(oran: number) => void>();
+async function indir(yol: string): Promise<ArrayBuffer> {
+  const r = await fetch(KOK + yol);
+  if (!r.ok || !r.body) throw new Error('Tanıma modeli yüklenemedi.');
+  const l: Uint8Array<ArrayBuffer>[] = [];
+  for (const o = r.body.getReader(); ;) {
+    const { done, value } = await o.read();
+    if (done) break;
+    l.push(value);
+    inen += value.length;
+    for (const f of dinleyenler) f(Math.min(0.99, inen / TOPLAM));
+  }
+  return new Blob(l).arrayBuffer();
+}
+
 let hazir: Promise<{ oturum: ort.InferenceSession; harfler: string[] }> | null = null;
 const al = () =>
   (hazir ??= (async () => {
-    const [m, s] = await Promise.all([fetch(`${KOK}rec/rec.onnx`), fetch(`${KOK}rec/dictionary.json`)]);
-    if (!m.ok || !s.ok) throw new Error('Tanıma modeli yüklenemedi.');
-    const oturum = await ort.InferenceSession.create(await m.arrayBuffer(), { executionProviders: ['wasm'] });
+    const [m, w, s] = await Promise.all([indir('rec/rec.onnx'), indir('ort/ort-wasm-simd-threaded.wasm'), fetch(`${KOK}rec/dictionary.json`)]);
+    if (!s.ok) throw new Error('Tanıma modeli yüklenemedi.');
+    ort.env.wasm.wasmBinary = w;
+    const oturum = await ort.InferenceSession.create(m, { executionProviders: ['wasm'] });
     return { oturum, harfler: ['', ...((await s.json()) as string[]), ' '] };
   })().catch((e) => {
     hazir = null;
+    inen = 0;
     throw e;
   }));
+
+/** Modeli önceden indirir; belge yüklenince beklenmez. */
+export async function tanimaHazirla(ilerle: (oran: number) => void = () => {}) {
+  dinleyenler.add(ilerle);
+  try { await al(); ilerle(1); } finally { dinleyenler.delete(ilerle); }
+}
 
 const YUK = 48;
 

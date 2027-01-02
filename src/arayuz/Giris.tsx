@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { sohbeteSor } from './Bot';
 import { api, git, useIslem, useOrtam } from './api';
 import { EL_KITABI, YONERGE } from './Rehber';
 
 /** Herkese açık ilk sayfa: önce staj rehberi, altında başvuru ve doldurulacak belgeler. */
 export function Acilis({ sunucu }: { sunucu: boolean }) {
+  const [soru, setSoru] = useState('');
   return (
     <main className="acilis">
       <section className="nasil">
@@ -24,10 +26,16 @@ export function Acilis({ sunucu }: { sunucu: boolean }) {
         <div className="basvuru-adim"><h3>Formunu denetle</h3><p>25 maddeyi göndermeden gör. Giriş gerekmez, belgen bilgisayarından çıkmaz.</p><a className="dugme" href="#/denetle">Formu denetle</a></div>
         {sunucu && <div className="basvuru-adim"><h3>Komisyona gönder</h3><p>Giriş yap, formunu yükle ve onay durumunu izle.</p><a className="dugme" href="#/giris">Giriş yap ve başvur</a></div>}
       </section>
+      <section className="soru-kutusu">
+        <div><h2>Aklına takılanı sor</h2><p>Staj asistanı yönerge, el kitabı ve akademik takvime bakarak hemen yanıtlar.</p></div>
+        <form onSubmit={(e) => { e.preventDefault(); if (soru.trim()) sohbeteSor(soru); git('sor'); }}>
+          <input value={soru} onChange={(e) => setSoru(e.target.value)} maxLength={500} placeholder="Örneğin: 3 Ağustos'ta başlarsam ne zaman biter?" aria-label="Staj sorun" /><button className="dugme ana">Sor</button>
+        </form>
+      </section>
       <section className="kitaplik">
         <h2>Kitapçık ve yönerge</h2>
-        <a href={EL_KITABI} target="_blank" rel="noreferrer"><span className="kapak" aria-hidden="true">Staj<br />el kitabı</span><span><strong>Staj el kitabı</strong><span>Bölümün hazırladığı, örneklerle anlatan rehber</span><em>PDF'i aç</em></span></a>
-        <a href={YONERGE} target="_blank" rel="noreferrer"><span className="kapak yonerge" aria-hidden="true">Staj<br />yönergesi</span><span><strong>Staj yönergesi</strong><span>Fakültenin resmî staj kuralları</span><em>PDF'i aç</em></span></a>
+        <a href={EL_KITABI} target="_blank" rel="noreferrer"><span className="kapak" aria-hidden="true">Staj<br />el kitabı</span><span><strong>Staj el kitabı</strong><span>Bölümün hazırladığı, örneklerle anlatan rehber</span><em>Görüntüle</em></span></a>
+        <a href={YONERGE} target="_blank" rel="noreferrer"><span className="kapak yonerge" aria-hidden="true">Staj<br />yönergesi</span><span><strong>Staj yönergesi</strong><span>Fakültenin resmî staj kuralları</span><em>Görüntüle</em></span></a>
       </section>
     </main>
   );

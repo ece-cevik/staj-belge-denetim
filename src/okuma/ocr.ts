@@ -13,6 +13,8 @@ const al = (dil: Dil) =>
     throw e;
   }));
 
+export const ocrHazirla = () => Promise.all([al('tur'), al('eng')]);
+
 export interface OcrSonuc { metin: string; guven: number; sozcukler: Sozcuk[] }
 
 export async function ocr(tuval: HTMLCanvasElement, tur: 'sayfa' | 'blok' | 'satir', izinli = '', dil: Dil = 'tur'): Promise<OcrSonuc> {

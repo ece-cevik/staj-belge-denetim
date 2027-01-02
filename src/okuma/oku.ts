@@ -4,6 +4,7 @@ import { cizgiSatirlari, duzlestir, hucreTemizle, murekkepBul, satirBol, type Re
 import { ayir, izYap, type KutuGirdisi } from './imza';
 import { epostaBul, epostaGecerli, evetHayir, tcGecerli, telefonGecerli, telefonlar } from '../denetim/bicim';
 import { tarihCoz } from '../denetim/tarih';
+import { motorHazirla } from './hazirla';
 import { ocr } from './ocr';
 import { tani } from './tanima';
 import { cizim, type GomuluResim, OLCEK, pdfOku, resimOku, type Sayfa, tuvalYap } from './pdf';
@@ -79,6 +80,7 @@ async function hizala(s: Sayfa, ilerle: Ilerleme): Promise<Hizali> {
     const r = saglamIzdusum(pikselEs(eslestir(s.sozcukler)), 10 * OLCEK);
     return { tuval: s.tuval, resim: resimAl(s.tuval), sozcukler: s.sozcukler, h: r?.h ?? izdusumBul([[0, 0, 0, 0], [1, 0, 1, 0], [0, 1, 0, 1], [1, 1, 1, 1]])!, bulundu: !!r };
   }
+  await motorHazirla((o) => ilerle(0.05 + o * 0.08, o < 1 ? `Okuma modeli indiriliyor, %${Math.round(o * 100)} (yalnızca ilk seferde)` : 'Okuma modeli açılıyor'));
   let en: { t: HTMLCanvasElement; soz: Sozcuk[]; es: Es[]; r: ReturnType<typeof saglamIzdusum> } | null = null;
   for (const c of [0, 1, 3, 2]) {
     ilerle(0.15 + (c ? 0.1 : 0), c ? 'Sayfa yönü düzeltiliyor' : 'Yazılar okunuyor');
@@ -123,6 +125,43 @@ function oturt(r: Resim, k: Kutu): Kutu {
   return { x0: sol ?? k.x0, x1: sag ?? k.x1, y0, y1 };
 }
 
+const BASLIK_SATIRI: AlanId[] = ['dokumanNo', 'ilkYayin', 'revizyonTarihi', 'revizyonNo', 'sayfaNo'];
+/**
+ * Sağ üstteki beş satırlık tablo. Satırlar dar ve benzer olduğu için tek tek aranınca bir satır kayabilir;
+ * bu yüzden altı yatay çizgisi birlikte bulunur. Tarayıcı ve Word sürümüne göre tablo basık ya da kaymış olabilir.
+ */
+function baslikTablosu(z: Hizali, esle: (k: Kutu) => Kutu): Partial<Record<AlanId, Kutu>> | null {
+  const ilk = esle(HUCRELER.dokumanNo!), son = esle(HUCRELER.sayfaNo!);
+  const w = ilk.x1 - ilk.x0, boy = son.y1 - ilk.y0;
+  const ust = Math.max(0, ilk.y0 - 25 * OLCEK), alt = son.y1 + 25 * OLCEK;
+  const grupla = (l: number[], pay: number) => l.reduce<[number, number][]>((g, y) => {
+    const o = g.at(-1);
+    if (o && y - o[1] <= pay) o[1] = y; else g.push([y, y]);
+    return g;
+  }, []);
+  const uygun = (c: [number, number][]) => {
+    const ara = c.slice(1).map((g, j) => (g[0] + g[1] - c[j][0] - c[j][1]) / 2), t = ara.reduce((x, y) => x + y, 0);
+    return t > boy * 0.55 && t < boy * 1.5 && Math.max(...ara) <= Math.min(...ara) * 2.2 ? Math.abs(c[0][1] - ilk.y0) + Math.abs(t - boy) : Infinity;
+  };
+  // Çift çizgili dış çerçeve tek grupta toplanır; hücre, çizgilerin iç kenarları arasıdır.
+  const cizgiler = grupla(cizgiSatirlari(z.resim, { x0: ilk.x0 + w * 0.2, x1: ilk.x1 - w * 0.2, y0: ust, y1: alt }, 'yatay', 0.7), 3.5 * OLCEK);
+  let en: [number, number][] | null = null, enIyi = Infinity;
+  for (let i = 0; i + 6 <= cizgiler.length; i++) {
+    const c = cizgiler.slice(i, i + 6), p = uygun(c);
+    if (p < enIyi) { en = c; enIyi = p; }
+  }
+  if (!en) {
+    // Çizgiler silikse satırlar soldaki matbu etiketlerden bulunur.
+    const e = grupla(z.sozcukler.filter((x) => x.x1 < ilk.x0 + 4 * OLCEK && x.x0 > ilk.x0 - 90 * OLCEK && x.y0 > ust && x.y1 < alt && /^(dok[uü]man|ilk|yay[iı]n|revizyon|sayfa)$/.test(duz(x.metin))).map((x) => orta(x)[1]).sort((a, b) => a - b), 5 * OLCEK).map(([a, b]) => (a + b) / 2);
+    if (e.length !== 5) return null;
+    const sinir = [e[0] - (e[1] - e[0]) / 2, ...e.slice(1).map((y, i) => (y + e[i]) / 2), e[4] + (e[4] - e[3]) / 2].map<[number, number]>((y) => [y, y]);
+    if (uygun(sinir) === Infinity) return null;
+    en = sinir;
+  }
+  const c = en, x = oturt(z.resim, { ...ilk, y0: c[0][1], y1: c[1][0] });
+  return Object.fromEntries(BASLIK_SATIRI.map((id, i) => [id, { x0: x.x0, x1: x.x1, y0: c[i][1], y1: c[i + 1][0] }]));
+}
+
 const daralt = (k: Kutu, n: number): Kutu => ({ x0: k.x0 + n, y0: k.y0 + n, x1: k.x1 - n, y1: k.y1 - n });
 
 const HARF_ALANI: AlanId[] = ['yurtdisi', 'cumartesi', 'ucret'];
@@ -151,6 +190,8 @@ export function bicimUygun(id: AlanId, s: string): boolean | null {
 export function duzelt(id: AlanId, ham: string): string {
   let s = ham.replace(/^[|[\]_\s]+|[|[\]_\s]+$/g, '');
   if (TARIH_ALANI.includes(id)) s = s.replace(/^.*?tar[iı]h\w*\s*[:.;]?\s*/i, '').replace(/\s*[:.;]?\s*[iı]mza.*$/i, '').replace(/,/g, '.').replace(/(\d)\s+(?=[\d./-])|([./-])\s+(?=\d)/g, '$1$2').replace(/^[^\d]+(?=\d)/, '');
+  // Matbu başlık tarihinde küçük nokta okunmayabilir.
+  if (id === 'ilkYayin' || id === 'revizyonTarihi') s = s.replace(/^(\d\d)\.?(\d\d)\.?(\d{4})$/, '$1.$2.$3');
   if (EPOSTA_ALANI.includes(id)) s = s.replace(/[([]+@|@[)\]]+/g, '@').replace(/\s*@\s*/g, '@');
   if (id === 'sayfaNo') s = s.replace(/^[1Il|]\s*[/|Il]\s*[1Il|]$/, '1/1');
   return s.trim();
@@ -237,11 +278,12 @@ export async function belgeOku(dosya: File, ilerle: Ilerleme = () => {}): Promis
     return s ? { ...b, y0: s.y0 - 6, y1: s.y1 + 6 } : b;
   };
 
+  const baslikKutulari = baslikTablosu(z, esle);
   const girisler = Object.entries(HUCRELER) as [AlanId, Kutu][];
   let i = 0;
   for (const [id, k] of girisler) {
     ilerle(0.4 + (0.45 * i++) / girisler.length, 'Alanlar okunuyor');
-    const kutu = id === 'baslik' ? baslikBul() : oturt(z.resim, esle(k));
+    const kutu = id === 'baslik' ? baslikBul() : baslikKutulari?.[id] ?? oturt(z.resim, esle(k));
     kutular[id] = kutu;
     if (dijital) {
       const s = z.sozcukler.filter((x) => icinde(x, kutu));
