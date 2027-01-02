@@ -50,6 +50,6 @@ export const BILGILER: [string, string, string][] = [
   ['Staj sırasında denetleme olur mu, biri işyerine gelir mi?', 'Gerektiğinde bölümün Denetleme Kurulu staj yerini denetleyebilir ve komisyon rapora göre karar verir.', Y],
   ['Yaz okuluna gidersem staj yapabilir miyim?', 'Yaz okuluna kaldığın dersler ve sınavları sürerken staj yapamazsın. Tarihlerin çakışmadığından emin ol.', Y],
   ['İki stajın defterini birlikte teslim edebilir miyim?', 'Evet, iki staj yaptıysan belgelerini birlikte teslim edebilirsin.', K],
-  ['Uzaktan (online, remote) staj yapabilir miyim?', 'El kitabı vlog anlatırken online stajdan söz ediyor ama koşullarını yazmıyor. Uzaktan çalışacaksan başvurmadan önce komisyondan onay al.', K],
+  ['Uzaktan (online, remote) staj yapabilir miyim?', 'Evet, uzaktan (online) staj yapabilirsin. Vlogunda, çalışırken kaydettiğin ekran görüntülerini kullanabilirsin.', 'Site ekibi'],
   ['İşyerinin kaşesi yoksa ne olur, kaşe zorunlu mu?', 'Formda yetkilinin hem kaşesi hem ıslak imzası aranır, biri eksikse form düzeltmeye döner. İşyerinin kaşesi yoksa önce komisyona danış.', B],
 ];

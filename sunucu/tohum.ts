@@ -21,7 +21,7 @@ export async function sifirla() {
 export async function tohumla() {
   // Yeni sürümle gelen ve düzeltilen bilgiler işlenir; komisyonun değiştirdiği yanıtların kaynağı farklı olduğu için onlara dokunulmaz.
   for (const [soru, yanit, kaynak] of BILGILER) {
-    if (await tek('SELECT 1 FROM bilgi WHERE soru = ?', soru)) await calistir('UPDATE bilgi SET yanit = ? WHERE soru = ? AND kaynak = ?', yanit, soru, kaynak);
+    if (await tek('SELECT 1 FROM bilgi WHERE soru = ?', soru)) await calistir("UPDATE bilgi SET yanit = ?, kaynak = ? WHERE soru = ? AND kaynak <> 'Staj komisyonu'", yanit, kaynak, soru);
     else await ekle('INSERT INTO bilgi (soru, yanit, kaynak) VALUES (?, ?, ?)', soru, yanit, kaynak);
   }
   if (await tek('SELECT 1 FROM kullanici LIMIT 1')) return;

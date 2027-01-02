@@ -32,6 +32,8 @@ describe('soru-cevap botu', () => {
     ['staj yerini kim buluyor', /sorumluluğu öğrencidedir/],
     ['el kitabı nerede', /ana sayfa/i],
     ['defterim reddedilirse ne olur', /tekrarla/],
+    ['uzaktan staj yapabilir miyim', /^Evet/],
+    ['online staj olur mu', /^Evet/],
     ['ek-3 ü kim dolduruyor', /herkes doldurur/],
     ['para almıyorum ek 3 doldurmam gerekir mi', /herkes doldurur/],
     ['ek-2 yi kim doldurur', /ücretli stajda/],
