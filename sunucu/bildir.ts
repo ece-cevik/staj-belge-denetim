@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer';
 import { calistir, ekle, kayitSonrasi, simdi, tek } from './veri';
 
 const posta = process.env.SMTP_URL ? nodemailer.createTransport(process.env.SMTP_URL) : null;
-const kimden = process.env.EPOSTA_KIMDEN ?? 'Staj Sistemi <staj@example.com>';
+const kimden = process.env.EPOSTA_KIMDEN ?? 'BAÜN Bilgisayar Mühendisliği Staj Sistemi <staj@example.com>';
 const tg = process.env.TELEGRAM_BOT_TOKEN;
 export const kanallar = { eposta: !!posta, telegram: !!tg };
 

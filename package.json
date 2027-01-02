@@ -1,7 +1,7 @@
 {
   "name": "staj-belge-denetim",
   "version": "2.0.0",
-  "description": "BAUN Bilgisayar Mühendisliği staj sistemi: EK-1 denetimi, başvuru, defter, sicil fişi, OBS ve soru-cevap",
+  "description": "BAÜN Bilgisayar Mühendisliği staj sistemi: EK-1 denetimi, başvuru, defter, sicil fişi, OBS ve soru-cevap",
   "scripts": {
     "hazirla": "node scripts/hazirla.mjs",
     "dev": "npm run hazirla && vite",

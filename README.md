@@ -1,4 +1,4 @@
-# BAUN Staj Sistemi
+# BAÜN Bilgisayar Mühendisliği Staj Sistemi
 
 Balıkesir Üniversitesi Bilgisayar Mühendisliği öğrencilerinin yaz stajını, işyeri bulmaktan OBS notuna kadar tek sitede toplayan ödev projesi. EK-1 formunu 25 kurala göre kendisi okuyup denetler.
 

@@ -59,13 +59,13 @@ export function Site() {
     <div className="uygulama">
       {sunucu && durum.demo && <p className="demo-serit">Deneme sürümü: kişiler ve belgeler uydurma, sistem tarihi {tarihYaz(durum.bugun)}. Hızlı denetim dışında gerçek evrak yükleme.</p>}
       <header className="ust">
-        <a className="marka" href="#/"><img src="./simge.svg" alt="" width="34" height="34" /><span>Staj Sistemi<small>BAUN Bilgisayar Mühendisliği</small></span></a>
+        <a className="marka" href="#/"><img src="./simge.svg" alt="" width="34" height="34" /><span>Staj Sistemi<small>BAÜN Bilgisayar Mühendisliği</small></span></a>
         <nav aria-label="Ana menü">{menu.map(([y, ad]) => <a key={y} href={`#/${y}`} aria-current={s === y || (s === 'basvur' && y === 'stajlarim') ? 'page' : undefined}>{ad}</a>)}</nav>
         {!k && sunucu && <a className="dugme ana giris-dugme" href="#/giris">Giriş yap</a>}
         {k && <div className="hesap"><Bildirimler /><span className="kisi">{k.ad}<small>{{ ogrenci: k.ogrenciNo, yonetici: 'Yönetici', danisman: 'Danışman' }[k.rol]}</small></span><button className="dugme" onClick={cik}>Çıkış</button></div>}
       </header>
       {govde}
-      <footer className="alt-bilgi"><span>BAUN Bilgisayar Mühendisliği öğrenci projesi</span><a href="#/rehber/veriler">Veriler ve yapay zekâ</a><a href="#/rehber/belgeler">Belgeler</a></footer>
+      <footer className="alt-bilgi"><span>BAÜN Bilgisayar Mühendisliği öğrenci projesi</span><a href="#/rehber/veriler">Veriler ve yapay zekâ</a><a href="#/rehber/belgeler">Belgeler</a></footer>
       {s !== 'sor' && <Bot {...sohbet} />}
       <div className="mesajlar" role="status" aria-live="polite">{mesaj && <p className={`mesaj ${mesaj.tur}`}>{mesaj.m}</p>}</div>
     </div>
