@@ -9,10 +9,11 @@ import { unzipSync, strFromU8 } from 'fflate';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const klasor = mkdtempSync(join(tmpdir(), 'staj-'));
-const PORT = 4330, U = `http://localhost:${PORT}`;
+// UZAK=https://... ile yayındaki deneme sitesi sınanır; kayıt ekler, sonunda Ayarlar'dan sıfırlanmalıdır.
+const PORT = 4330, UZAK = process.env.UZAK, U = UZAK ?? `http://localhost:${PORT}`;
 // SUNUCU_KOMUTU ile Vercel işlevi de aynı senaryodan geçirilir.
-const sunucu = spawn('node', [process.env.SUNUCU_KOMUTU ?? 'dist-sunucu/ana.js'], { env: { ...process.env, DEMO: '1', PORT, VERITABANI: join(klasor, 'd') }, stdio: ['ignore', 'pipe', 'inherit'] });
-await new Promise((r) => sunucu.stdout.once('data', r));
+const sunucu = UZAK ? null : spawn('node', [process.env.SUNUCU_KOMUTU ?? 'dist-sunucu/ana.js'], { env: { ...process.env, DEMO: '1', PORT, VERITABANI: join(klasor, 'd') }, stdio: ['ignore', 'pipe', 'inherit'] });
+if (sunucu) await new Promise((r) => sunucu.stdout.once('data', r));
 let kaldi = 0;
 const bak = (ad, ok, ek = '') => { if (!ok) kaldi++; console.log(`${ok ? 'GEÇTİ' : 'KALDI'} ${ad}${ok ? '' : ` ${ek}`}`); };
 const istek = (yol, { cerez = '', yontem = 'GET', govde, baslik = {} } = {}) => fetch(U + '/api' + yol, { method: yontem, headers: { 'x-staj': '1', cookie: cerez, ...(typeof govde === 'string' ? { 'Content-Type': 'application/json' } : {}), ...baslik }, body: govde });
@@ -61,13 +62,13 @@ async function yetkiler() {
   await kod('yeni hesap girişi', 200, '/giris', J('POST', '', { eposta: '202313709988', parola: h[0].parola }));
 }
 
-const t = await chromium.launch();
+const t = await chromium.launch(UZAK && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {});
 async function akis() {
   const c = await t.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
   const p = await c.newPage();
-  p.setDefaultTimeout(9000);
+  p.setDefaultTimeout(UZAK ? 25000 : 9000);
   p.on('pageerror', (e) => bak('sayfa hatası', false, e.message));
-  p.on('request', (r) => { if (!/^(http:\/\/localhost:4330|blob:|data:)/.test(r.url())) bak('dış istek', false, r.url()); });
+  p.on('request', (r) => { if (!r.url().startsWith(U) && !/^(blob|data):/.test(r.url())) bak('dış istek', false, r.url()); });
   const gir = async (ad) => { await p.goto(`${U}/#/giris`); await p.click(`.demo-giris >> text=${ad}`); await p.waitForSelector('.hesap'); };
   const cik = async () => { await p.click('text=Çıkış'); await p.waitForSelector('.acilis'); };
   const mesaj = (m) => p.waitForSelector(`.mesaj:has-text("${m}")`);
@@ -205,7 +206,7 @@ try {
   for (const c of t.contexts()) for (const p of c.pages()) await p.screenshot({ path: join(tmpdir(), 'sistem-hata.png') });
 } finally {
   await t.close();
-  sunucu.kill();
+  sunucu?.kill();
   rmSync(klasor, { recursive: true, force: true });
 }
 process.exit(kaldi ? 1 : 0);

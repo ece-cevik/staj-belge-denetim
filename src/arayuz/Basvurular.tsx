@@ -132,7 +132,7 @@ function Buro({ secilen, kapat, bitti }: { secilen: Basvuru[]; kapat: () => void
           <p>{secilen.length} onaylı başvuru tek Excel dosyasında toplanır: {secilen.slice(0, 4).map((b) => b.ogrenci.ad).join(', ')}{secilen.length > 4 && ` ve ${secilen.length - 4} kişi daha`}.</p>
           <label>Büronun e-postası<input type="email" required value={adres} onChange={(e) => setKime(e.target.value)} /></label>
           {!durum.kanallar.eposta && <p className="uyari">E-posta sunucusu bağlı değil. Excel hazırlanır, aşağıdan indirip kendin gönderirsin.</p>}
-          <button className="dugme ana" disabled={mesgul}>{durum.kanallar.eposta ? 'Gönder' : 'Excel\'i hazırla'}</button>
+          <button className="dugme ana" disabled={mesgul || (!a.veri && !a.hata)}>{durum.kanallar.eposta ? 'Gönder' : 'Excel\'i hazırla'}</button>
         </form>
       )}
       <h3>Önceki gönderimler</h3>
