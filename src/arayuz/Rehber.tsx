@@ -48,15 +48,17 @@ function Surec() {
 
 const KALITE = 'https://kalite.balikesir.edu.tr/formlar', Y = 'https://baunwebapi.balikesir.edu.tr/uploads/';
 export const EL_KITABI = `${Y}1777569601865.pdf`, YONERGE = `${Y}1737451478850.pdf`;
+/** Fakülte sayfasındaki güncel sürümün kopyası; başka siteye gitmeden inmesi için burada durur. */
+const EK2 = './belgeler/EK-2-issizlik-fonu-katkisi-bilgi-formu.pdf';
 const BELGE: [string, [string, string, string][]][] = [
   ['Başvuru', [
     ['EK-1, yaz stajı kabul formu', 'Yaz stajı yapan herkes. Doküman no: KDYS.FR.0296', KALITE],
     ['EK-1A, dönem içi kabul formu', 'Dönem içinde staj yapanlar. Doküman no: KDYS.FR.0297', KALITE],
-    ['EK-3, öğrenci ve staj bilgileri tablosu', 'Herkes doldurur. "İşletme Bilgileri" bölümü yalnızca ücretli stajdan yararlanmak isteyenler içindir.', `${Y}1767788265426.xlsx`],
+    ['EK-3, öğrenci ve staj bilgileri tablosu', 'Herkes doldurur. "İşletme Bilgileri" bölümü yalnızca ücretli stajdan yararlanmak isteyenler içindir.', `${Y}1777461457664.xlsx`],
     ['Staj zorunluluk belgesi', 'İşyeri stajın zorunlu olduğunu gösteren yazı isterse', `${Y}1737451599930.pdf`],
   ]],
   ['Yalnızca ücretli staj', [
-    ['EK-2, işsizlik fonu katkısı bilgi formu', 'Ücret alıyorsan. Doküman no: KDYS.FR.0298', KALITE],
+    ['EK-2, işsizlik fonu katkısı bilgi formu', 'Ücret alıyorsan. Doküman no: KDYS.FR.0298, revizyon 01', EK2],
   ]],
   ['Staj bitince', [
     ['Staj defteri kapağı', 'Defterin ilk sayfası', `${Y}1737451725959.docx`],
@@ -72,9 +74,9 @@ function Belgeler({ basvur }: { basvur?: string }) {
   return (
     <>
       <h1>Doldurman gereken belgeler</h1>
-      <p className="alt">Bağlantılar üniversitenin kendi sayfalarına gider. Kabul formlarını her başvuruda oradan yeniden indir, eski sürüm geri çevrilebilir.</p>
+      <p className="alt">Belgeler üniversitenin yayımladığı sürümlerdir. Kabul formlarını her başvuruda oradan yeniden indir, eski sürüm geri çevrilebilir.</p>
       <div className="yonlendir"><p>Formunu doldurduysan göndermeden önce denetle.</p><div className="dugmeler"><a className="dugme ana" href="#/denetle">Formu denetle</a>{basvur && <a className="dugme" href={basvur}>Başvuru yap</a>}</div></div>
-      {BELGE.map(([ad, l]) => <section key={ad}><h2>{ad}</h2><ul className="satirlar kart">{l.map(([b, m, u]) => <li key={b}><span><strong>{b}</strong><small>{m}</small></span><a className="dugme" href={u} target="_blank" rel="noreferrer" aria-label={`${b}: ${u === KALITE ? 'form sayfasını aç' : u.endsWith('.pdf') ? 'görüntüle' : 'indir'}`}>{u === KALITE ? 'Form sayfası' : u.endsWith('.pdf') ? 'Görüntüle' : 'İndir'}</a></li>)}</ul></section>)}
+      {BELGE.map(([ad, l]) => <section key={ad}><h2>{ad}</h2><ul className="satirlar kart">{l.map(([b, m, u]) => { const eylem = u === KALITE ? 'Form sayfası' : u.startsWith('http') && u.endsWith('.pdf') ? 'Görüntüle' : 'İndir'; return <li key={b}><span><strong>{b}</strong><small>{m}</small></span><a className="dugme" href={u} {...(u === EK2 ? { download: '' } : { target: '_blank', rel: 'noreferrer' })} aria-label={`${b}: ${eylem}`}>{eylem}</a></li>; })}</ul></section>)}
     </>
   );
 }
